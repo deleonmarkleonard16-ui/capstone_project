@@ -8,11 +8,13 @@ use App\Models\AdmissionSession;
 use App\Models\GuidanceAppointment;
 use App\Models\GuidanceTestBatch;
 use App\Models\GuidanceTestSubmission;
+use App\Models\GuidanceSetting;
 use App\Models\Role;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Services\DocumentExportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class DocumentExportTest extends TestCase
@@ -222,6 +224,43 @@ class DocumentExportTest extends TestCase
         }
         $goodMoral = $this->requestRecord();
         $this->get('/staff/exit-form/export?type=certificate&request_id='.$goodMoral->id)->assertRedirect('/staff/exports');
+    }
+
+    public function test_good_moral_and_exit_certificates_export_with_the_shared_pdf_layout(): void
+    {
+        $this->login();
+        Storage::fake('public');
+        $layout = new \setasign\Fpdi\Fpdi;
+        $layout->AddPage('P', 'A4');
+        $layout->SetFont('Arial', 'B', 16);
+        $layout->Text(20, 30, 'Shared PSU Letterhead');
+        $layoutPath = 'assessment-layout/test-report-template.pdf';
+        Storage::disk('public')->put($layoutPath, $layout->Output('S'));
+        GuidanceSetting::updateOrCreate(['key' => 'assessment_report.template_path'], ['value' => $layoutPath]);
+        GuidanceSetting::updateOrCreate(['key' => 'assessment_report.template_pdf_path'], ['value' => $layoutPath]);
+
+        foreach ([['good-moral', 'ready'], ['exit-form', 'completed']] as [$module, $status]) {
+            $record = $this->requestRecord($module, ['status' => $status, 'receipt_data' => base64_encode('receipt')]);
+            $this->get('/admin/'.$module.'/export?'.http_build_query([
+                'type' => 'certificate',
+                'request_id' => $record->id,
+                'format' => 'html',
+            ]))->assertOk()->assertSee('class="certificate-brand"', false);
+            $response = $this->get('/admin/'.$module.'/export?'.http_build_query([
+                'type' => 'certificate',
+                'request_id' => $record->id,
+                'format' => 'pdf',
+            ]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF-', $response->getContent());
+            $pdfPath = tempnam(sys_get_temp_dir(), 'certificate-layout-test-');
+            try {
+                file_put_contents($pdfPath, $response->getContent());
+                $renderedPdf = new \setasign\Fpdi\Fpdi;
+                $this->assertSame(1, $renderedPdf->setSourceFile($pdfPath));
+            } finally {
+                @unlink($pdfPath);
+            }
+        }
     }
 
     public function test_document_queue_shows_legacy_approved_without_receipt_as_waiting_and_hides_certificate_actions(): void

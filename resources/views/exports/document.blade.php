@@ -9,10 +9,12 @@
     $officialFooter = $officialAsset('-footer');
     $officialPage = $orientation === 'portrait' ? $officialAsset('') : null;
     $certificateTemplate = '';
-    if (count($certificates) > 0 && \App\Support\AssessmentReportTemplate::sourcePath()) {
-        $templatePath = \App\Support\AssessmentReportTemplate::sourcePath();
-        if (in_array(mime_content_type($templatePath), ['image/png', 'image/jpeg'], true)) {
-            $certificateTemplate = 'data:'.mime_content_type($templatePath).';base64,'.base64_encode(file_get_contents($templatePath));
+    $templateStoredPath = count($certificates) > 0 ? \App\Support\AssessmentReportTemplate::sourcePath() : null;
+    $templatePath = $templateStoredPath ? \Illuminate\Support\Facades\Storage::disk('public')->path($templateStoredPath) : null;
+    if ($templatePath && is_file($templatePath)) {
+        $templateMime = mime_content_type($templatePath);
+        if (in_array($templateMime, ['image/png', 'image/jpeg'], true)) {
+            $certificateTemplate = 'data:'.$templateMime.';base64,'.base64_encode(file_get_contents($templatePath));
         }
     }
 @endphp

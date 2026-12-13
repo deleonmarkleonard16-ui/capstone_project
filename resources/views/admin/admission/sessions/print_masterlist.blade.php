@@ -10,18 +10,8 @@
         body { margin: 0; background: #e9edf3; font-family: Arial, Helvetica, sans-serif; color: #111; }
         .toolbar { width: 210mm; margin: 10px auto; text-align: right; }
         .toolbar button { padding: 9px 15px; color: #fff; background: #123c85; border: 0; border-radius: 4px; font-weight: 700; cursor: pointer; }
-        .paper { position: relative; width: 210mm; min-height: 297mm; margin: 0 auto; padding: 0 13mm 22mm; background: #fff; overflow: hidden; }
-        .header-band { margin: 0 -13mm; padding: 8mm 12mm 5mm; background: #fff900; border-top: 3px solid #101010; border-bottom: 3px solid #fff900; }
-        .header-table { width: 100%; border-collapse: collapse; }
-        .header-table td { border: 0; vertical-align: middle; }
-        .seal { width: 29mm; height: 29mm; object-fit: contain; }
-        .bagong { width: 31mm; max-height: 25mm; object-fit: contain; }
-        .republic { margin-bottom: 1mm; font-family: Georgia, serif; font-size: 10pt; }
-        .university-image { width: 86mm; max-height: 13mm; object-fit: contain; }
-        .university-fallback { display: block; font: bold 22pt Georgia, serif; }
-        .campus { margin: 1mm 0; font-family: Georgia, serif; font-size: 9pt; }
-        .contacts { display: flex; justify-content: center; gap: 3mm; font-size: 6.5pt; white-space: nowrap; }
-        .yellow-rule { height: 3mm; margin: 0 -13mm; background: #fff900; border-bottom: 1mm solid #d8d8d8; }
+        .paper { position: relative; width: 210mm; min-height: 297mm; margin: 0 auto; padding: 0 13mm 24mm; background: #fff; overflow: hidden; }
+        .header-band { margin: 0 -13mm; padding: 0; background: #fff; }
         .title { margin: 6mm 0 4mm; text-align: center; font-size: 10.5pt; font-weight: 700; text-transform: uppercase; }
         .schedule { display: grid; grid-template-columns: 1.3fr 1.3fr .8fr; gap: 4mm; margin: 0 8mm 4mm; font-size: 8.5pt; font-weight: 700; text-transform: uppercase; }
         .schedule .value { color: #1174ba; text-decoration: underline; }
@@ -33,41 +23,24 @@
         .name, .choice { text-transform: uppercase; }
         .note { position: absolute; right: 20mm; bottom: 25mm; left: 20mm; padding: 3mm 5mm; border: .35mm solid #666; text-align: center; font-size: 8.4pt; line-height: 1.25; text-transform: uppercase; }
         .note strong { display: inline; margin-right: 1.5mm; }
-        .footer-band { position: absolute; right: 0; bottom: 0; left: 0; padding: 2mm 4mm 1.5mm; background: #fff900; border-top: 1px solid #e6d900; }
-        .footer-band img { display: block; width: 100%; height: 9mm; object-fit: contain; }
-        .footer-text { margin-top: 1mm; text-align: center; font-size: 5.3pt; line-height: 1.2; }
+        .footer-band { position: absolute; right: 0; bottom: 2mm; left: 0; padding: 0; background: #fff; }
+        .footer-band img { display: block; width: 100%; height: auto; }
+        .letterhead-header { display: block; width: 100%; height: auto; }
         .empty { padding: 8mm; text-align: center; }
         @media print { body { background: #fff; } .toolbar { display: none; } .paper { width: 210mm; min-height: 297mm; margin: 0; } .header-band, .yellow-rule, .footer-band { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
     </style>
 </head>
 <body>
 @php
-    $sealPath = public_path('images/psu-template/image1.png');
-    if (!is_file($sealPath)) $sealPath = public_path('images/psu-logo.png');
-    $seal = is_file($sealPath) ? 'data:image/png;base64,'.base64_encode(file_get_contents($sealPath)) : '';
-    $titlePath = public_path('images/psu-template/psu_title_gothic.png');
-    $titleImage = is_file($titlePath) ? 'data:image/png;base64,'.base64_encode(file_get_contents($titlePath)) : '';
-    $bagongPath = public_path('images/psu-template/bagong_pilipinas.png');
-    $bagong = is_file($bagongPath) ? 'data:image/png;base64,'.base64_encode(file_get_contents($bagongPath)) : '';
+    $headerPath = public_path('images/admission/download-letterhead-header.png');
+    $headerImage = is_file($headerPath) ? 'data:image/png;base64,'.base64_encode(file_get_contents($headerPath)) : '';
     $footerPath = public_path('images/psu-template/image8.png');
     if (!is_file($footerPath)) $footerPath = public_path('images/psu-template/image8.jpg');
     $footer = is_file($footerPath) ? 'data:image/'.(str_ends_with($footerPath, '.png') ? 'png' : 'jpeg').';base64,'.base64_encode(file_get_contents($footerPath)) : '';
 @endphp
 <div class="toolbar"><button type="button" onclick="window.print()">Print Masterlist</button></div>
 <main class="paper">
-    <header class="header-band">
-        <table class="header-table"><tr>
-            <td style="width:32mm"><img class="seal" src="{{ $seal }}" alt="Pangasinan State University seal"></td>
-            <td style="text-align:center">
-                <div class="republic">Republic of the Philippines</div>
-                @if($titleImage)<img class="university-image" src="{{ $titleImage }}" alt="Pangasinan State University">@else<div class="university-fallback">Pangasinan State University</div>@endif
-                <div class="campus">Lingayen, Pangasinan</div>
-                <div class="contacts">www.psu.edu.ph &nbsp; • &nbsp; president@psu.edu.ph &nbsp; • &nbsp; www.facebook.com/PSUroars</div>
-            </td>
-            <td style="width:34mm;text-align:right">@if($bagong)<img class="bagong" src="{{ $bagong }}" alt="Bagong Pilipinas">@endif</td>
-        </tr></table>
-    </header>
-    <div class="yellow-rule"></div>
+    <header class="header-band"><img class="letterhead-header" src="{{ $headerImage }}" alt="Pangasinan State University letterhead"></header>
     <h1 class="title">List of Examinees for PSU-SC CAT ({{ $session->session_name }})</h1>
     <div class="schedule">
         <div>Date of Test: <span class="value">{{ optional($session->start_time)->format('F d, Y') ?: 'Not set' }}</span></div>
@@ -90,8 +63,7 @@
     </section>
     <footer class="footer-band">
         @if($footer)<img src="{{ $footer }}" alt="Pangasinan State University footer">@endif
-        <div class="footer-text">Alaminos City · Asingan · Bayambang · Binmaley · Infanta · San Carlos City · Sta. Maria · Urdaneta City &nbsp;|&nbsp; School of Advanced Studies · Open University Systems</div>
-    </footer>
+</footer>
 </main>
 </body>
 </html>

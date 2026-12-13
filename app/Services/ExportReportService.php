@@ -204,6 +204,7 @@ class ExportReportService
         $certificateBrand = [];
         if ($certificate) {
             $assets = [
+                'letterheadHeader' => ['path' => public_path('images/admission/download-letterhead-header.png'), 'mime' => 'image/png'],
                 'seal' => ['path' => public_path('images/psu-logo.png'), 'mime' => 'image/png'],
                 'universityTitle' => ['path' => public_path('images/psu-template/psu_title_gothic.png'), 'mime' => 'image/png'],
                 'bagongPilipinas' => ['path' => public_path('images/psu-template/bagong_pilipinas.png'), 'mime' => 'image/png'],

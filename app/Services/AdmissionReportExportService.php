@@ -47,7 +47,7 @@ class AdmissionReportExportService
         $header = $section->addHeader();
         $letterheadHeader = $this->firstAsset('images/admission/download-letterhead-header.png');
         if ($letterheadHeader) {
-            $header->addImage($letterheadHeader, ['width' => 520, 'height' => 122, 'alignment' => 'center']);
+            $header->addImage($letterheadHeader, ['width' => 520, 'alignment' => 'center']);
         } else {
         $headerTable = $header->addTable(['layout' => 'fixed', 'width' => 5000, 'unit' => 'pct', 'bgColor' => 'FFF900', 'cellMargin' => 45]);
         $headerTable->addRow(1050);
@@ -92,14 +92,7 @@ class AdmissionReportExportService
         $footer = $section->addFooter();
         $letterheadFooter = $this->firstAsset('images/admission/download-letterhead-footer.png');
         if ($letterheadFooter) {
-            $footer->addImage($letterheadFooter, ['width' => 520, 'height' => 70, 'alignment' => 'center']);
-        } else {
-        $footerTable = $footer->addTable(['layout' => 'fixed', 'width' => 5000, 'unit' => 'pct', 'bgColor' => 'FFF900', 'cellMargin' => 25]);
-        $footerTable->addRow();
-        $footerCell = $footerTable->addCell(14300, ['bgColor' => 'FFF900', 'valign' => 'center']);
-        $footerPath = $this->firstAsset('images/psu-template/image8.png', 'images/psu-template/image8.jpg');
-        if ($footerPath) $footerCell->addImage($footerPath, ['width' => 690, 'height' => 34, 'alignment' => 'center']);
-        $footerCell->addText('Alaminos City · Asingan · Bayambang · Binmaley · Infanta · San Carlos City · Sta. Maria · Urdaneta City | School of Advanced Studies · Open University Systems', ['size' => 5], ['alignment' => 'center', 'spaceAfter' => 0]);
+            $footer->addImage($letterheadFooter, ['width' => 520, 'alignment' => 'center']);
         }
         $footer->addPreserveText('Page {PAGE} of {NUMPAGES}', ['size' => 7], ['alignment' => 'center']);
         $path = tempnam(sys_get_temp_dir(), 'admission_report_');

@@ -219,7 +219,7 @@ class DocumentExportTest extends TestCase
         foreach ([['good-moral', 'pending', false], ['good-moral', 'approved', false], ['good-moral', 'ready', false], ['good-moral', 'ready', true], ['exit-form', 'ready', false], ['exit-form', 'completed', false], ['exit-form', 'completed', true]] as [$module, $status, $eligible]) {
             $record = $this->requestRecord($module, ['status' => $status, ...($eligible ? ['receipt_data' => base64_encode('receipt')] : [])]);
             $response = $this->get('/staff/'.$module.'/export?type=certificate&request_id='.$record->id);
-            if ($eligible) $response->assertOk()->assertSee('MARIA SANTOS')->assertSee('Guidance Counselor')->assertSee('class="certificate-brand"', false);
+            if ($eligible) $response->assertOk()->assertSee('MARIA SANTOS')->assertSee('Guidance Counselor')->assertSee('class="certificate-brand"', false)->assertSee('class="certificate-footer"', false);
             else $response->assertRedirect('/staff/exports')->assertSessionHas('error');
         }
         $goodMoral = $this->requestRecord();
@@ -245,7 +245,7 @@ class DocumentExportTest extends TestCase
                 'type' => 'certificate',
                 'request_id' => $record->id,
                 'format' => 'html',
-            ]))->assertOk()->assertSee('class="certificate-brand"', false);
+            ]))->assertOk()->assertSee('class="certificate-brand"', false)->assertDontSee('class="certificate-footer"', false);
             $response = $this->get('/admin/'.$module.'/export?'.http_build_query([
                 'type' => 'certificate',
                 'request_id' => $record->id,
@@ -280,7 +280,7 @@ class DocumentExportTest extends TestCase
                 'type' => 'certificate',
                 'request_id' => $record->id,
                 'format' => 'html',
-            ]))->assertOk()->assertSee('certificate-layout-background');
+            ]))->assertOk()->assertSee('certificate-layout-background')->assertDontSee('class="certificate-footer"', false);
             $response = $this->get('/admin/'.$module.'/export?'.http_build_query([
                 'type' => 'certificate',
                 'request_id' => $record->id,

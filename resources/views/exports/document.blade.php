@@ -11,7 +11,8 @@
     $certificateTemplate = '';
     $templateStoredPath = count($certificates) > 0 ? \App\Support\AssessmentReportTemplate::sourcePath() : null;
     $templatePath = $templateStoredPath ? \Illuminate\Support\Facades\Storage::disk('public')->path($templateStoredPath) : null;
-    if ($templatePath && is_file($templatePath)) {
+    $hasCustomCertificateTemplate = $templatePath && is_file($templatePath);
+    if ($hasCustomCertificateTemplate) {
         $templateMime = mime_content_type($templatePath);
         if (in_array($templateMime, ['image/png', 'image/jpeg'], true)) {
             $certificateTemplate = 'data:'.$templateMime.';base64,'.base64_encode(file_get_contents($templatePath));
@@ -126,7 +127,7 @@
             </div>
             <div class="certificate-signature"><div class="name">{{ $certificateBrand['counselor'] }}</div><div>Guidance Counselor</div></div>
             <div class="certificate-bottom"><p><em>*Not valid without University Seal</em></p><p>O.R. #: <u>{{ $certificate['or_number'] }}</u><br>Date: <u>{{ $certificate['or_date'] }}</u></p><p>Doc. Stamp Tax Paid</p></div>
-            @if($certificateBrand['footer'])<div class="certificate-footer"><img src="{{ $certificateBrand['footer'] }}" alt="Pangasinan State University campus information"></div>@endif
+            @if($certificateBrand['footer'] && ! $hasCustomCertificateTemplate)<div class="certificate-footer"><img src="{{ $certificateBrand['footer'] }}" alt="Pangasinan State University campus information"></div>@endif
         </article>
     @endforeach
     @if(count($columns))

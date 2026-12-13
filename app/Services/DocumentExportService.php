@@ -65,8 +65,9 @@ class DocumentExportService
         $backgroundPath = AssessmentReportTemplate::pdfPath();
         $backgroundImage = null;
         if (! $backgroundPath) {
-            $sourcePath = AssessmentReportTemplate::sourcePath();
-            if ($sourcePath && in_array(mime_content_type($sourcePath), ['image/png', 'image/jpeg'], true)) {
+            $sourceStoredPath = AssessmentReportTemplate::sourcePath();
+            $sourcePath = $sourceStoredPath ? \Illuminate\Support\Facades\Storage::disk('public')->path($sourceStoredPath) : null;
+            if ($sourcePath && is_file($sourcePath) && in_array(mime_content_type($sourcePath), ['image/png', 'image/jpeg'], true)) {
                 $backgroundImage = $sourcePath;
             }
         }

@@ -261,6 +261,33 @@ class DocumentExportTest extends TestCase
                 @unlink($pdfPath);
             }
         }
+
+        $image = imagecreatetruecolor(80, 40);
+        $background = imagecolorallocate($image, 240, 220, 80);
+        imagefill($image, 0, 0, $background);
+        ob_start();
+        imagepng($image);
+        $imageBytes = ob_get_clean();
+        imagedestroy($image);
+        $imagePath = 'assessment-layout/test-report-template.png';
+        Storage::disk('public')->put($imagePath, $imageBytes);
+        GuidanceSetting::updateOrCreate(['key' => 'assessment_report.template_path'], ['value' => $imagePath]);
+        GuidanceSetting::query()->whereKey('assessment_report.template_pdf_path')->delete();
+
+        foreach ([['good-moral', 'ready'], ['exit-form', 'completed']] as [$module, $status]) {
+            $record = $this->requestRecord($module, ['status' => $status, 'receipt_data' => base64_encode('receipt')]);
+            $this->get('/admin/'.$module.'/export?'.http_build_query([
+                'type' => 'certificate',
+                'request_id' => $record->id,
+                'format' => 'html',
+            ]))->assertOk()->assertSee('certificate-layout-background');
+            $response = $this->get('/admin/'.$module.'/export?'.http_build_query([
+                'type' => 'certificate',
+                'request_id' => $record->id,
+                'format' => 'pdf',
+            ]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF-', $response->getContent());
+        }
     }
 
     public function test_document_queue_shows_legacy_approved_without_receipt_as_waiting_and_hides_certificate_actions(): void

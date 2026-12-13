@@ -7,6 +7,7 @@ use App\Models\AdmissionApplicant;
 use App\Models\AdmissionSession;
 use App\Models\Role;
 use App\Models\TestSession;
+use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -21,6 +22,24 @@ class AdminDashboardTest extends TestCase
         $this->actingAs(User::factory()->create([
             'role_id' => Role::where('slug', 'admin')->value('id'),
         ]));
+    }
+
+    public function test_dashboard_summarizes_request_records_without_collection_offset_errors(): void
+    {
+        $this->loginAsAdmin();
+        foreach (range(1, 2) as $index) {
+            ServiceRequest::create([
+                'service' => 'good-moral', 'reference' => ServiceRequest::newReference('good-moral'),
+                'first_name' => 'Ana', 'last_name' => 'Cruz', 'student_status' => 'student',
+                'student_number' => '2026-00'.$index, 'email' => "ana{$index}@example.test",
+                'contact_number' => '09170000000', 'course' => 'BSIT', 'purpose' => 'Employment',
+            ]);
+        }
+
+        $this->get('/admin/dashboard')->assertOk()
+            ->assertViewHas('summaryItems', fn ($items) => $items->count() === 1 && $items->first()['count'] === 2)
+            ->assertSee('Good Moral Certificate')
+            ->assertSee('No. of Claims/Requested');
     }
 
     public function test_recent_sessions_show_the_latest_five_admission_sessions_and_roster_links(): void

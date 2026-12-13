@@ -30,7 +30,7 @@ class DashboardController extends Controller
         if ($batchId) $requestsQuery->where('batch_id', $batchId);
         if ($dateFrom) $requestsQuery->whereDate('created_at', '>=', $dateFrom);
         if ($dateTo) $requestsQuery->whereDate('created_at', '<=', $dateTo);
-        $summaryItems = collect();
+        $summaryItems = [];
         foreach ($requestsQuery->get(['service', 'tests', 'created_at']) as $serviceRequest) {
             $labels = $serviceRequest->service === 'testing'
                 ? collect($serviceRequest->tests ?? [])->map(fn ($test) => GuidanceTestScoringService::LABELS[$test] ?? ucfirst(str_replace('-', ' ', $test)))
@@ -67,7 +67,7 @@ class DashboardController extends Controller
         }
         ksort($assessmentGroups);
         $dashboardData = [
-            'summaryItems' => $summaryItems->values(),
+            'summaryItems' => collect($summaryItems)->values(),
             'assessmentGroups' => $assessmentGroups,
             'batches' => GuidanceTestBatch::orderByDesc('created_at')->get(['batch_id', 'batch_name', 'course', 'test_type']),
             'filters' => compact('batchId', 'dateFrom', 'dateTo'),

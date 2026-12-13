@@ -54,6 +54,7 @@ class CareerAssessmentReportService
         return [
             'view' => 'guidance.career-assessment-report',
             'orientation' => 'portrait',
+            'printLayout' => in_array($layout = GuidanceSetting::valueOf('career_print_layout', 'standard'), ['compact', 'large_print'], true) ? $layout : 'standard',
             'appointment' => $appointment,
             'title' => 'Career Assessment',
             'brand' => [

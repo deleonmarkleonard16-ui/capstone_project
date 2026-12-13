@@ -47,6 +47,7 @@ class PersonalityAssessmentReportService
         return [
             'view' => 'guidance.personality-assessment-report',
             'orientation' => 'portrait',
+            'printLayout' => in_array($layout = GuidanceSetting::valueOf('personality_print_layout', 'standard'), ['compact', 'large_print'], true) ? $layout : 'standard',
             'appointment' => $appointment,
             'title' => 'Personality Assessment',
             'brand' => [

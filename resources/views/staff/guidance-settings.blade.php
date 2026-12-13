@@ -32,6 +32,12 @@
             <i class="bi bi-person-gear me-1"></i><span class="tab-label">Account Management</span>
         </a>
     </li>
+    <li class="nav-item flex-shrink-0">
+        <a class="nav-link {{ request('tab') === 'print-formats' ? 'active fw-bold' : '' }}"
+           href="{{ route(auth()->user()->role.'.settings.index', ['tab' => 'print-formats']) }}">
+            <i class="bi bi-printer me-1"></i><span class="tab-label">Guidance Test Print Formats</span>
+        </a>
+    </li>
 </ul>
 </div>
 
@@ -322,6 +328,28 @@
         </table>
     </div>
 
+</div>
+
+@elseif(request('tab') === 'print-formats')
+<div class="card page-card shadow-sm p-4">
+    <h2 class="h5 section-title mb-2">Guidance Testing Print Formats</h2>
+    <p class="text-muted small mb-4">Choose the layout used for printed and downloaded Psychological, Career, and Personality assessment reports.</p>
+    <form method="post" action="{{ route(auth()->user()->role.'.settings.print-formats') }}" class="row g-3 align-items-end">
+        @csrf
+        @foreach(['psychological' => 'Psychological Assessment', 'career' => 'Career Assessment', 'personality' => 'Personality Assessment'] as $test => $label)
+            <div class="col-md-4">
+                <label class="form-label fw-semibold" for="print-layout-{{ $test }}">{{ $label }}</label>
+                <select id="print-layout-{{ $test }}" name="formats[{{ $test }}]" class="form-select" required>
+                    <option value="standard" @selected(old('formats.'.$test, $printLayouts[$test]) === 'standard')>Standard</option>
+                    <option value="compact" @selected(old('formats.'.$test, $printLayouts[$test]) === 'compact')>Compact</option>
+                    <option value="large_print" @selected(old('formats.'.$test, $printLayouts[$test]) === 'large_print')>Large print</option>
+                </select>
+            </div>
+        @endforeach
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i> Save print formats</button>
+        </div>
+    </form>
 </div>
 
 @push('scripts')

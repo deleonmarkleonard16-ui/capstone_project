@@ -8,10 +8,13 @@ class PsychologicalReportDocxWriter
 {
     public function write(PhpWord $word, array $document): void
     {
+        $layout = in_array($document['printLayout'] ?? 'standard', ['compact', 'large_print'], true) ? $document['printLayout'] : 'standard';
         $word->setDefaultFontName('Arial');
-        $word->setDefaultFontSize(9);
-        $word->setDefaultParagraphStyle(['spaceAfter' => 60]);
-        $section = $word->addSection(['paperSize' => 'A4', 'marginTop' => 480, 'marginBottom' => 480, 'marginLeft' => 737, 'marginRight' => 737]);
+        $word->setDefaultFontSize($layout === 'compact' ? 8 : ($layout === 'large_print' ? 11 : 9));
+        $word->setDefaultParagraphStyle(['spaceAfter' => $layout === 'compact' ? 30 : ($layout === 'large_print' ? 100 : 60)]);
+        $margin = $layout === 'compact' ? 420 : ($layout === 'large_print' ? 650 : 480);
+        $sideMargin = $layout === 'compact' ? 600 : 737;
+        $section = $word->addSection(['paperSize' => 'A4', 'marginTop' => $margin, 'marginBottom' => $margin, 'marginLeft' => $sideMargin, 'marginRight' => $sideMargin]);
         $brand = $document['brand'] ?? [];
         $letterhead = $section->addTable(['layout' => 'fixed', 'width' => 5000, 'unit' => 'pct', 'borderSize' => 0, 'borderBottomSize' => 14, 'borderBottomColor' => '17305F']);
         $letterhead->addRow(null, ['cantSplit' => true]);

@@ -185,6 +185,10 @@ class ExportReportService
             foreach ($records as $r) {
                 $certificates[] = [
                     'name' => mb_strtoupper(preg_replace('/\s+/u', ' ', trim(($r->first_name ?? '').' '.($r->middle_name ?? '').' '.($r->last_name ?? '')))) ?: 'N/A',
+                    'honorific' => in_array($r->honorific, ['MR.', 'MS.'], true) ? $r->honorific : 'MR.',
+                    'requester_name' => mb_strtoupper(trim(($r->honorific ?: 'MR.').' '.($r->last_name ?? ''))),
+                    'pronoun' => $r->honorific === 'MS.' ? 'she' : 'he',
+                    'possessive_pronoun' => $r->honorific === 'MS.' ? 'her' : 'his',
                     'student_number' => $r->student_number ?: 'N/A',
                     'course' => $r->courseLabel(),
                     'purpose' => $r->purpose ?: 'Not provided',
@@ -194,6 +198,7 @@ class ExportReportService
                     'or_number' => $r->or_number ?: '___________________',
                     'or_date' => $r->or_date?->timezone('Asia/Manila')->format('m-d-Y') ?? '___________________',
                     'student_status' => $r->student_status,
+                    'academic_year' => GuidanceSetting::valueOf('academic_year') ?: (date('Y').' - '.(date('Y') + 1)),
                     'statement' => $module === 'good-moral'
                         ? ($r->student_status === 'alumni' ? 'is a graduate of this University, with a degree in ' : 'is currently enrolled at this University in ').$r->courseLabel().'.'
                         : 'has completed the Exit Form clearance process and fulfilled the applicable clearance requirements of this University.',

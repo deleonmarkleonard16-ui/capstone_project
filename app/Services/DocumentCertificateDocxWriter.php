@@ -34,14 +34,17 @@ class DocumentCertificateDocxWriter
             if (! empty($brand['bagongPilipinasPath'])) $bagong->addImage($brand['bagongPilipinasPath'], ['width' => 60, 'height' => 56.3, 'alignment' => 'center']);
 
             $section->addText(strtoupper($document['title']), ['bold' => true, 'size' => 15], ['alignment' => 'center', 'spaceBefore' => 480, 'spaceAfter' => 520, 'borderBottomSize' => 4, 'borderBottomColor' => '777777']);
-            $section->addText('This is to certify that '.$certificate['name'].' '.$certificate['statement'], [], ['alignment' => 'both', 'indentation' => ['firstLine' => 500], 'spaceAfter' => 260]);
-            if (($certificate['student_status'] ?? null) === 'alumni' && ! empty($certificate['course'])) {
-                $section->addText('Records in this office show that the graduate completed the degree program in '.$certificate['course'].'.', [], ['alignment' => 'both', 'indentation' => ['firstLine' => 500], 'spaceAfter' => 260]);
-            }
             if (str_contains(strtolower($document['title']), 'good moral')) {
-                $section->addText('Records in this office show that the student has not violated University rules and regulations and is known to possess good moral character.', [], ['alignment' => 'both', 'indentation' => ['firstLine' => 500], 'spaceAfter' => 260]);
+                $section->addText('This is to certify that '.$certificate['honorific'].' '.$certificate['name'].' is a bonafide student from this University, with the Degree in '.$certificate['course'].', S.Y. '.$certificate['academic_year'].'.', [], ['alignment' => 'both', 'indentation' => ['firstLine' => 500], 'spaceAfter' => 260]);
+                $section->addText('Records in this office show that '.$certificate['pronoun'].' has never committed any unlawful activity during '.$certificate['possessive_pronoun'].' stay in the university and has not violated any school rules and regulations promulgated in the University\'s Code of Discipline. This further certifies that '.$certificate['pronoun'].' is known to me as a conscientious student who possesses a good moral character.', [], ['alignment' => 'both', 'indentation' => ['firstLine' => 500], 'spaceAfter' => 260]);
+                $section->addText('This certification is issued upon the request of '.$certificate['requester_name'].' for '.strtoupper($certificate['purpose']).' purpose only.', [], ['alignment' => 'both', 'indentation' => ['firstLine' => 500], 'spaceAfter' => 260]);
+            } else {
+                $section->addText('This is to certify that '.$certificate['name'].' '.$certificate['statement'], [], ['alignment' => 'both', 'indentation' => ['firstLine' => 500], 'spaceAfter' => 260]);
+                if (($certificate['student_status'] ?? null) === 'alumni' && ! empty($certificate['course'])) {
+                    $section->addText('Records in this office show that the graduate completed the degree program in '.$certificate['course'].'.', [], ['alignment' => 'both', 'indentation' => ['firstLine' => 500], 'spaceAfter' => 260]);
+                }
+                $section->addText('This certification is issued upon the request of '.$certificate['name'].' for '.strtoupper($certificate['purpose']).' purposes only.', [], ['alignment' => 'both', 'indentation' => ['firstLine' => 500], 'spaceAfter' => 260]);
             }
-            $section->addText('This certification is issued upon the request of '.$certificate['name'].' for '.strtoupper($certificate['purpose']).' purposes only.', [], ['alignment' => 'both', 'indentation' => ['firstLine' => 500], 'spaceAfter' => 260]);
             $section->addText('Issued this '.$certificate['issued_day'].' day of '.$certificate['issued_month_year'].'.', [], ['alignment' => 'center', 'spaceBefore' => 1200, 'spaceAfter' => 1600]);
 
             $section->addText($brand['counselor'] ?? 'NOEMI C. CARLOS, RGC', ['bold' => true, 'underline' => 'single'], ['alignment' => 'right', 'spaceAfter' => 0]);

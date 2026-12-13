@@ -25,6 +25,7 @@ class StudentPortalController extends Controller
         try {
             $data = $request->validate([
                 'service' => ['required', Rule::in(array_keys(ServiceRequest::SERVICES))],
+                'honorific' => ['exclude_if:service,testing', 'required', Rule::in(['MR.', 'MS.'])],
                 'first_name' => 'required|string|max:100',
                 'middle_name' => 'nullable|string|max:100',
                 'last_name' => 'required|string|max:100',

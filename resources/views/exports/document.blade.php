@@ -119,10 +119,15 @@
             </header>
             <h2 class="certificate-title">{{ $title }}</h2>
             <div class="certificate-body">
-                <p class="certificate-statement">This is to certify that <strong>{{ $certificate['name'] }}</strong> {{ $certificate['statement'] }}</p>
-                @if($certificate['student_status'] === 'alumni' && $certificate['course'])<p>Records in this office show that the graduate completed the degree program in <strong>{{ $certificate['course'] }}</strong>.</p>@endif
-                @if(str_contains(strtolower($title), 'good moral'))<p>Records in this office show that the student has not violated University rules and regulations and is known to possess good moral character.</p>@endif
-                <p>This certification is issued upon the request of <strong>{{ $certificate['name'] }}</strong> for <strong>{{ strtoupper($certificate['purpose']) }}</strong> purposes only.</p>
+                @if(str_contains(strtolower($title), 'good moral'))
+                    <p class="certificate-statement">This is to certify that <strong>{{ $certificate['honorific'] }} {{ $certificate['name'] }}</strong> is a bonafide student from this University, with the Degree in {{ $certificate['course'] }}, S.Y. {{ $certificate['academic_year'] }}.</p>
+                    <p>Records in this office show that {{ $certificate['pronoun'] }} has never committed any unlawful activity during {{ $certificate['possessive_pronoun'] }} stay in the university and has not violated any school rules and regulations promulgated in the University's Code of Discipline. This further certifies that {{ $certificate['pronoun'] }} is known to me as a conscientious student who possesses a good moral character.</p>
+                    <p>This certification is issued upon the request of <strong>{{ $certificate['requester_name'] }}</strong> for <strong>{{ strtoupper($certificate['purpose']) }}</strong> purpose only.</p>
+                @else
+                    <p class="certificate-statement">This is to certify that <strong>{{ $certificate['name'] }}</strong> {{ $certificate['statement'] }}</p>
+                    @if($certificate['student_status'] === 'alumni' && $certificate['course'])<p>Records in this office show that the graduate completed the degree program in <strong>{{ $certificate['course'] }}</strong>.</p>@endif
+                    <p>This certification is issued upon the request of <strong>{{ $certificate['name'] }}</strong> for <strong>{{ strtoupper($certificate['purpose']) }}</strong> purposes only.</p>
+                @endif
                 <p class="certificate-issued">Issued this <u>{{ $certificate['issued_day'] }}</u> day of <u>{{ $certificate['issued_month_year'] }}</u>.</p>
             </div>
             <div class="certificate-signature"><div class="name">{{ $certificateBrand['counselor'] }}</div><div>Guidance Counselor</div></div>

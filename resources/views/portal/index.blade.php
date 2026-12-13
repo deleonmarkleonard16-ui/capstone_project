@@ -98,6 +98,16 @@
                     </select>
                 </div>
 
+                <div class="full" id="honorific-fields" style="{{ $selectedService === 'testing' ? 'display:none' : '' }}">
+                    <label for="honorific">Title</label>
+                    <select id="honorific" name="honorific" {{ $selectedService === 'testing' ? '' : 'required' }} {{ $selectedService === 'testing' ? 'disabled' : '' }}>
+                        <option value="">Select Mr. or Ms.</option>
+                        <option value="MR." @selected(old('honorific') === 'MR.')>Mr.</option>
+                        <option value="MS." @selected(old('honorific') === 'MS.')>Ms.</option>
+                    </select>
+                    <small class="muted">Used to personalize your Good Moral or Exit Form document.</small>
+                </div>
+
                 <div id="student-identity-group">
                     <label for="student_identifier" id="student-id-label">{{ old('student_status') === 'alumni' || old('student_status') === 'Alumni' ? 'Year Graduated' : 'Student ID number' }}</label>
                     <input id="student_identifier" 
@@ -320,6 +330,13 @@ function updateFields(){
     if (!service) return;
     const isTesting = service.value === 'testing';
     const isDoc = ['good-moral', 'exit-form'].includes(service.value);
+    const honorificFields = document.getElementById('honorific-fields');
+    const honorific = document.getElementById('honorific');
+    if (honorificFields && honorific) {
+        honorificFields.style.display = isDoc ? '' : 'none';
+        honorific.required = isDoc;
+        honorific.disabled = !isDoc;
+    }
 
     const testFields = document.getElementById('test-fields');
     const copyFields = document.getElementById('copy-fields');

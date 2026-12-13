@@ -22,7 +22,7 @@ class AnalyticsController extends Controller
     public function exportReport(Request $request)
     {
         $filters = $request->validate([
-            'format' => ['nullable', Rule::in(['html', 'pdf', 'docx', 'csv'])],
+            'format' => ['nullable', Rule::in(['html', 'pdf', 'docx', 'csv', 'xlsx'])],
             'type' => ['nullable', Rule::in(['summary', 'records'])],
             'auto_print' => ['nullable', 'boolean'],
             'course' => ['prohibited'], 'status' => ['prohibited'],
@@ -60,6 +60,13 @@ class AnalyticsController extends Controller
             $monthlyActivity = ($filters['type'] ?? 'summary') === 'summary'
                 ? $this->monthlyActivitySummary()
                 : collect();
+            $assessmentSummary = collect();
+            $assessmentColumns = [];
+            if (($filters['type'] ?? 'summary') === 'summary') {
+                $assessment = app(\App\Services\ExportReportService::class)->build('guidance-testing', ['type' => 'summary']);
+                $assessmentSummary = $assessment['rows'];
+                $assessmentColumns = $assessment['columns'];
+            }
             if (($filters['type'] ?? 'summary') === 'summary' && $format === 'csv') {
                 $columns = ['Test / Certificate', 'Month', 'Requested', 'Claimed / Completed'];
                 $records = $monthlyActivity;
@@ -73,6 +80,8 @@ class AnalyticsController extends Controller
                 'metadata' => ['Academic Year' => GuidanceSetting::valueOf('academic_year', date('Y').'-'.(date('Y') + 1)), 'Guidance / Documents' => 'All batches and requests', 'Date Generated' => now()->timezone('Asia/Manila')->format('F j, Y g:i A').' (Asia/Manila)', 'Active Filters' => 'Guidance / Documents: All'],
                 'summary' => [], 'certificates' => [], 'orientation' => 'portrait', 'columns' => $columns, 'rows' => $records,
                 'monthlyActivity' => $monthlyActivity,
+                'monthlyActivityColumns' => ['Test / Certificate', 'Month', 'Requested', 'Claimed / Completed'],
+                'assessmentSummary' => $assessmentSummary, 'assessmentColumns' => $assessmentColumns,
                 'format' => $format, 'autoPrint' => (bool) ($filters['auto_print'] ?? false),
             ];
             $document['reportSections'] = $document['reportType'] === 'summary'
@@ -83,6 +92,14 @@ class AnalyticsController extends Controller
 
                 return response()->view('exports.preview', ['document' => $document])
                     ->header('Cache-Control', 'private, no-store');
+            }
+            if ($format === 'xlsx') {
+                $bytes = $this->buildAnalyticsWorkbook($document);
+                return response($bytes, 200, [
+                    'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'Content-Disposition' => 'attachment; filename="DMSGTA-guidance-analytics-'.now()->format('Y-m-d').'.xlsx"',
+                    'Cache-Control' => 'private, no-store',
+                ]);
             }
             $bytes = app(\App\Services\DocumentExportService::class)->render($document, $format);
             $mime = match ($format) { 'pdf' => 'application/pdf', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'csv' => 'text/csv; charset=UTF-8', default => 'text/html; charset=UTF-8' };
@@ -95,6 +112,60 @@ class AnalyticsController extends Controller
 
             return redirect($fallback)->with('error', 'Unable to generate the document. Please contact the system administrator or try another format.');
         }
+    }
+
+    /** Build an Excel workbook containing the overview, monthly activity, and assessment scores. */
+    private function buildAnalyticsWorkbook(array $document): string
+    {
+        $sheets = [
+            'Overview' => array_merge([$document['columns']], $document['rows']->all()),
+            'Monthly Activity' => array_merge([$document['monthlyActivityColumns']], $document['monthlyActivity']->all()),
+        ];
+        if (($document['reportType'] ?? '') === 'summary') {
+            $sheets['Assessment Summary'] = array_merge([$document['assessmentColumns']], $document['assessmentSummary']->all());
+        }
+        $zip = new \ZipArchive();
+        $path = tempnam(sys_get_temp_dir(), 'dmsgta-xlsx-');
+        if ($path === false || $zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('Unable to create the Excel workbook.');
+        }
+        $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_XML1 | ENT_COMPAT, 'UTF-8');
+        $sheetNames = array_keys($sheets);
+        $contentOverrides = '';
+        $relationships = '';
+        $sheetRefs = '';
+        foreach ($sheetNames as $index => $name) {
+            $id = $index + 1;
+            $sheetRefs .= '<sheet name="'.$escape($name).'" sheetId="'.$id.'" r:id="rId'.$id.'"/>';
+            $relationships .= '<Relationship Id="rId'.$id.'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'.$id.'.xml"/>';
+            $contentOverrides .= '<Override PartName="/xl/worksheets/sheet'.$id.'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+            $rowsXml = [];
+            foreach ($sheets[$name] as $rowIndex => $values) {
+                $cells = [];
+                foreach (array_values($values) as $columnIndex => $value) {
+                    $letters = '';
+                    for ($number = $columnIndex + 1; $number > 0; $number = intdiv($number - 1, 26)) {
+                        $letters = chr(65 + (($number - 1) % 26)).$letters;
+                    }
+                    $cell = '<c r="'.$letters.($rowIndex + 1).'" t="inlineStr"><is><t>'.$escape($value).'</t></is></c>';
+                    $cells[] = $cell;
+                }
+                $rowsXml[] = '<row r="'.($rowIndex + 1).'">'.implode('', $cells).'</row>';
+            }
+            $zip->addFromString('xl/worksheets/sheet'.$id.'.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>'.implode('', $rowsXml).'</sheetData></worksheet>');
+        }
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'.$contentOverrides.'</Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'.$sheetRefs.'</sheets></workbook>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.$relationships.'</Relationships>');
+        if (!$zip->close()) {
+            @unlink($path);
+            throw new \RuntimeException('Unable to finalize the Excel workbook.');
+        }
+        $bytes = file_get_contents($path);
+        @unlink($path);
+        if ($bytes === false) throw new \RuntimeException('Unable to read the Excel workbook.');
+        return $bytes;
     }
 
     /** Monthly requests and completed/claimed totals for the analytics summary export. */

@@ -106,6 +106,7 @@ class ExportReportService
 
     private function guidance(string $module, array $f): array
     {
+        $matrixSummary = $f['type'] === 'summary' && $module !== 'career';
         $category = $module === 'guidance-testing' ? ($f['category'] ?? null) : $module;
         $tests = $category ? GuidanceCategories::TESTS[$category] : array_merge(...array_values(GuidanceCategories::TESTS));
         $appointments = GuidanceAppointment::with(['applicant', 'serviceRequest', 'response', 'batch', 'sourceBatch'])
@@ -125,12 +126,52 @@ class ExportReportService
             ->orderBy('guidance_appointment_id')->get();
         $rows = collect();
         $seen = [];
+        $assessmentMatrix = [];
+        $matrixRecord = static function (string $key, string $name) use (&$assessmentMatrix): array {
+            if (! isset($assessmentMatrix[$key])) {
+                $assessmentMatrix[$key] = [
+                    'name' => $name, 'scores' => array_fill_keys(['O', 'C', 'E', 'A', 'N', 'DASS-D', 'DASS-A', 'DASS-S', 'PHQ-9', 'GAD-7'], '-'),
+                    'interpretations' => [],
+                ];
+            }
+            return $assessmentMatrix[$key];
+        };
+        $addMatrixSummary = static function (string $key, string $name, string $test, array $summary) use (&$assessmentMatrix, $matrixRecord): void {
+            $record = $matrixRecord($key, $name);
+            $scores = $summary['scores'] ?? [];
+            $interpretation = $summary['interpretation'] ?? [];
+            $fields = match ($test) {
+                'bfpi' => ['O' => ['Openness', 'Openness', 'O'], 'C' => ['Conscientiousness', 'Conscientiousness', 'C'], 'E' => ['Extraversion', 'Extraversion', 'E'], 'A' => ['Agreeableness', 'Agreeableness', 'A'], 'N' => ['Neuroticism', 'Neuroticism', 'N']],
+                'dass21' => ['DASS-D' => ['depression', 'depression', 'DASS Depression'], 'DASS-A' => ['anxiety', 'anxiety', 'DASS Anxiety'], 'DASS-S' => ['stress', 'stress', 'DASS Stress']],
+                'phq9' => ['PHQ-9' => ['total', 'severity', 'PHQ-9']],
+                'gad7' => ['GAD-7' => ['total', 'severity', 'GAD-7']],
+                default => [],
+            };
+            foreach ($fields as $column => [$scoreKey, $interpretationKey, $label]) {
+                $score = $scores[$scoreKey] ?? null;
+                $level = $interpretation[$interpretationKey] ?? null;
+                if ($score === null && $level === null) continue;
+                $display = $score === null ? '' : (string) $score;
+                if ($level) $display .= ($display === '' ? '' : ' - ').$level;
+                if ($display !== '') $assessmentMatrix[$key]['scores'][$column] = $display;
+                if ($level) $assessmentMatrix[$key]['interpretations'][] = $label.': '.$level;
+            }
+            if ($test === 'career') {
+                $topTraits = $interpretation['top_traits'] ?? null;
+                if ($topTraits) $assessmentMatrix[$key]['interpretations'][] = 'Career interests: '.$topTraits;
+            }
+        };
         foreach ($appointments as $r) {
             $summaries = $r->response?->testSummaries() ?? [];
             // Results exports never present an uncompleted assessment as a scored result.
             foreach (array_intersect(array_keys($summaries), $tests) as $test) {
                 $summary = $summaries[$test] ?? [];
-                $rows->push([$r->reference ?: '-', $this->name($r), $r->student_number ?? '-', $r->courseLabel(), $r->batch?->batch_name ?? $r->sourceBatch?->batch_name ?? '-', GuidanceTestScoringService::LABELS[$test] ?? $test, $this->flatten($summary['scores'] ?? []), $this->flatten($summary['interpretation'] ?? []), $r->status ?? '-', $r->response?->created_at?->format('Y-m-d') ?? '-']);
+                if ($matrixSummary) {
+                    $matrixKey = (string) ($r->service_request_id ?: 'appointment-'.$r->getKey());
+                    $addMatrixSummary($matrixKey, $this->name($r), $test, $summary);
+                } else {
+                    $rows->push([$r->reference ?: '-', $this->name($r), $r->student_number ?? '-', $r->courseLabel(), $r->batch?->batch_name ?? $r->sourceBatch?->batch_name ?? '-', GuidanceTestScoringService::LABELS[$test] ?? $test, $this->flatten($summary['scores'] ?? []), $this->flatten($summary['interpretation'] ?? []), $r->status ?? '-', $r->response?->created_at?->format('Y-m-d') ?? '-']);
+                }
                 $seen[($r->service_request_id ?? 'appointment-'.$r->getKey()).':'.$test] = true;
             }
         }
@@ -153,8 +194,21 @@ class ExportReportService
             foreach ($submissions as $r) {
                 if (isset($seen[$r->service_request_id.':'.$r->test_type])) continue;
                 $request = $r->serviceRequest;
-                $rows->push([$request?->reference ?? '-', $this->name($request), $request?->student_number ?? '-', $request?->courseLabel() ?? 'N/A', $request?->batch?->batch_name ?? '-', GuidanceTestScoringService::LABELS[$r->test_type] ?? $r->test_type, $this->flatten($r->scores ?? []), $this->flatten($r->interpretation ?? []), $request?->status ?? '-', $r->completed_at?->format('Y-m-d') ?? '-']);
+                if ($matrixSummary) {
+                    $matrixKey = (string) ($r->service_request_id ?: 'submission-'.$r->getKey());
+                    $addMatrixSummary($matrixKey, $this->name($request), $r->test_type, ['scores' => $r->scores ?? [], 'interpretation' => $r->interpretation ?? []]);
+                } else {
+                    $rows->push([$request?->reference ?? '-', $this->name($request), $request?->student_number ?? '-', $request?->courseLabel() ?? 'N/A', $request?->batch?->batch_name ?? '-', GuidanceTestScoringService::LABELS[$r->test_type] ?? $r->test_type, $this->flatten($r->scores ?? []), $this->flatten($r->interpretation ?? []), $request?->status ?? '-', $r->completed_at?->format('Y-m-d') ?? '-']);
+                }
             }
+        }
+
+        if ($matrixSummary) {
+            $rows = collect($assessmentMatrix)->values()->map(fn ($record, $index) => array_merge(
+                [$index + 1, $record['name']],
+                array_values($record['scores']),
+                [implode('; ', array_unique($record['interpretations'])) ?: '-'],
+            ));
         }
 
         return ['title' => ($category ? GuidanceCategories::LABELS[$category].' - ' : 'Guidance Testing - ').match ($f['type']) {
@@ -162,7 +216,10 @@ class ExportReportService
             'completion' => 'Official Completion Report',
             'batch' => 'Batch Assessment Summary',
             default => 'Assessment Score Summary',
-        }, 'records' => $rows, 'rows' => $rows, 'columns' => ['Reference', 'Name', 'Student Number', 'Course', 'Batch', 'Assessment', 'Scores', 'Interpretation', 'Status', 'Completed'], 'summary' => ['Assessments' => $rows->count(), 'Students' => $rows->pluck(0)->unique()->count()]];
+        }, 'records' => $rows, 'rows' => $rows, 'orientation' => $matrixSummary ? 'landscape' : 'portrait', 'columns' => $matrixSummary
+            ? ['No.', 'Name', 'O', 'C', 'E', 'A', 'N', 'DASS-D', 'DASS-A', 'DASS-S', 'PHQ-9', 'GAD-7', 'Interpretation']
+            : ['Reference', 'Name', 'Student Number', 'Course', 'Batch', 'Assessment', 'Scores', 'Interpretation', 'Status', 'Completed'],
+            'summary' => ['Assessments' => $rows->count(), 'Students' => $rows->pluck(0)->unique()->count()]];
     }
 
     private function documents(string $module, array $f): array

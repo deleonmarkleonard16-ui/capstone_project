@@ -57,6 +57,13 @@ class AnalyticsController extends Controller
                     $appendMetric(\Illuminate\Support\Str::headline($key), $value);
                 }
             }
+            $monthlyActivity = ($filters['type'] ?? 'summary') === 'summary'
+                ? $this->monthlyActivitySummary()
+                : collect();
+            if (($filters['type'] ?? 'summary') === 'summary' && $format === 'csv') {
+                $columns = ['Test / Certificate', 'Month', 'Requested', 'Claimed / Completed'];
+                $records = $monthlyActivity;
+            }
             if ($records->isEmpty()) return redirect($fallback)->with('error', 'No eligible records found for the selected filters.');
             $document = [
                 'view' => 'exports.guidance-analytics',
@@ -65,6 +72,7 @@ class AnalyticsController extends Controller
                 'office' => 'Guidance and Counseling Office',
                 'metadata' => ['Academic Year' => GuidanceSetting::valueOf('academic_year', date('Y').'-'.(date('Y') + 1)), 'Guidance / Documents' => 'All batches and requests', 'Date Generated' => now()->timezone('Asia/Manila')->format('F j, Y g:i A').' (Asia/Manila)', 'Active Filters' => 'Guidance / Documents: All'],
                 'summary' => [], 'certificates' => [], 'orientation' => 'portrait', 'columns' => $columns, 'rows' => $records,
+                'monthlyActivity' => $monthlyActivity,
                 'format' => $format, 'autoPrint' => (bool) ($filters['auto_print'] ?? false),
             ];
             $document['reportSections'] = $document['reportType'] === 'summary'
@@ -87,6 +95,55 @@ class AnalyticsController extends Controller
 
             return redirect($fallback)->with('error', 'Unable to generate the document. Please contact the system administrator or try another format.');
         }
+    }
+
+    /** Monthly requests and completed/claimed totals for the analytics summary export. */
+    private function monthlyActivitySummary(): \Illuminate\Support\Collection
+    {
+        $monthStart = now()->timezone('Asia/Manila')->startOfMonth()->subMonths(11);
+        $services = [
+            'psychological' => 'Psychological Assessment',
+            'personality' => 'Personality Test',
+            'career' => 'Career Test',
+            'good-moral' => 'Good Moral Certificate',
+            'exit-form' => 'Exit Form',
+        ];
+        $totals = [];
+        for ($i = 0; $i < 12; $i++) {
+            $month = $monthStart->copy()->addMonths($i);
+            foreach ($services as $key => $_label) {
+                $totals[$month->format('Y-m')][$key] = ['requested' => 0, 'completed' => 0];
+            }
+        }
+
+        $appointmentCategory = "CASE WHEN test_category = 'personality' OR test_type = 'bfpi' THEN 'personality' WHEN test_category = 'career' OR test_type = 'career' THEN 'career' ELSE 'psychological' END";
+        $appointmentRows = GuidanceAppointment::query()
+            ->where('created_at', '>=', $monthStart)
+            ->selectRaw("substr(created_at, 1, 7) AS month, {$appointmentCategory} AS service_key, COUNT(*) AS requested, SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END) AS completed")
+            ->groupBy('month', 'service_key')->get();
+        foreach ($appointmentRows as $row) {
+            if (isset($totals[$row->month][$row->service_key])) {
+                $totals[$row->month][$row->service_key] = ['requested' => (int) $row->requested, 'completed' => (int) $row->completed];
+            }
+        }
+
+        $documentRows = ServiceRequest::query()->whereIn('service', ['good-moral', 'exit-form'])
+            ->where('created_at', '>=', $monthStart)
+            ->selectRaw("substr(created_at, 1, 7) AS month, service AS service_key, COUNT(*) AS requested, SUM(CASE WHEN status IN ('completed', 'claimed') OR claimed_at IS NOT NULL THEN 1 ELSE 0 END) AS completed")
+            ->groupBy('month', 'service_key')->get();
+        foreach ($documentRows as $row) {
+            if (isset($totals[$row->month][$row->service_key])) {
+                $totals[$row->month][$row->service_key] = ['requested' => (int) $row->requested, 'completed' => (int) $row->completed];
+            }
+        }
+
+        $rows = collect();
+        foreach ($totals as $month => $monthTotals) {
+            foreach ($services as $key => $label) {
+                $rows->push([$label, Carbon::createFromFormat('Y-m', $month)->format('F Y'), $monthTotals[$key]['requested'], $monthTotals[$key]['completed']]);
+            }
+        }
+        return $rows;
     }
 
     private function exportMetricText(array $values, string $prefix = ''): string

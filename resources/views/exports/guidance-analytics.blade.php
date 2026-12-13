@@ -55,6 +55,18 @@
                 </tbody>
             </table>
         @endforeach
+        @if(!empty($monthlyActivity) && $monthlyActivity->isNotEmpty())
+            <h2>Monthly Test / Certificate Activity</h2>
+            <p>Requested counts use the request month. Claimed documents and completed tests are counted by the month of the request.</p>
+            <table aria-label="Monthly test and certificate activity">
+                <thead><tr><th>Test / Certificate</th><th>Month</th><th>Requested</th><th>Claimed / Completed</th></tr></thead>
+                <tbody>
+                    @foreach($monthlyActivity as $row)
+                        <tr>@foreach($row as $value)<td>{{ $value }}</td>@endforeach</tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
     @else
         @foreach($rows as $row)
             <h2>Record {{ $loop->iteration }} — {{ $row[0] }}</h2>

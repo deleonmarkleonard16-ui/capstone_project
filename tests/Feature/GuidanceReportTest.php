@@ -168,7 +168,7 @@ class GuidanceReportTest extends TestCase
                 $evaluation = [
                     'action' => 'save', 'remarks' => 'Updated counselor notes.', 'recommendations' => $recommendation,
                 ];
-                if ($category === 'psychological') $evaluation['interpretation'] = 'both_normal';
+                if ($category === 'psychological') $evaluation += ['interpretation' => 'both_normal', 'administered_by' => 'jenny_mae_pascua'];
                 $this->from($resultsUrl)->post($evaluateUrl, $evaluation)->assertRedirect($resultsUrl)->assertSessionHasNoErrors();
                 $appointment->refresh();
                 $this->assertSame('Under review', $appointment->status);
@@ -179,7 +179,7 @@ class GuidanceReportTest extends TestCase
                 $evaluation = [
                     'action' => 'complete_and_archive', 'review_confirmed' => 1, 'remarks' => 'Final notes.', 'recommendations' => $recommendation,
                 ];
-                if ($category === 'psychological') $evaluation['interpretation'] = 'both_normal';
+                if ($category === 'psychological') $evaluation += ['interpretation' => 'both_normal', 'administered_by' => 'jenny_mae_pascua'];
                 $this->from($resultsUrl)->post($evaluateUrl, $evaluation)->assertRedirect($resultsUrl)->assertSessionHasNoErrors();
                 $appointment->refresh();
                 $this->assertSame('Completed', $appointment->status);
@@ -207,7 +207,7 @@ class GuidanceReportTest extends TestCase
         $this->postJson($evaluateUrl, [
             'action' => 'save', 'review_confirmed' => 1,
             'remarks' => 'Reviewed.', 'recommendations' => 'Fit for deployment',
-        ])->assertUnprocessable()->assertJsonValidationErrors('interpretation');
+        ])->assertUnprocessable()->assertJsonValidationErrors(['interpretation', 'administered_by']);
 
         $this->postJson($evaluateUrl, [
             'action' => 'save', 'review_confirmed' => 1, 'interpretation' => 'both_normal', 'administered_by' => 'jenny_mae_pascua',
@@ -314,12 +314,12 @@ class GuidanceReportTest extends TestCase
                 ->assertSee('Evaluation checklist')->assertSee('name="review_confirmed"', false);
             $this->postJson($url, ['action' => 'complete_and_archive'])->assertUnprocessable()->assertJsonValidationErrors('review_confirmed');
             $this->postJson($url, ['action' => 'complete_and_archive', 'review_confirmed' => 1, 'remarks' => '', 'recommendations' => ''])
-                ->assertUnprocessable()->assertJsonValidationErrors(['remarks', 'interpretation', 'recommendations']);
+                ->assertUnprocessable()->assertJsonValidationErrors(['remarks', 'interpretation', 'administered_by', 'recommendations']);
             $this->assertFalse($appointment->fresh()->is_archived);
             $this->assertNull($appointment->fresh()->reviewed_at);
             $this->postJson($url, ['action' => 'save', 'remarks' => 'Draft notes.'])->assertOk();
             $this->assertNull($appointment->fresh()->reviewed_at);
-            $this->postJson($url, ['action' => 'save', 'review_confirmed' => 1, 'remarks' => 'Confirmed notes.', 'interpretation' => 'both_normal', 'recommendations' => 'For Counseling'])->assertOk();
+            $this->postJson($url, ['action' => 'save', 'review_confirmed' => 1, 'remarks' => 'Confirmed notes.', 'interpretation' => 'both_normal', 'administered_by' => 'jenny_mae_pascua', 'recommendations' => 'For Counseling'])->assertOk();
             $this->assertTrue($appointment->fresh()->evaluationIsComplete());
             $this->postJson($url, ['action' => 'complete_and_archive', 'review_confirmed' => 1])->assertOk();
             $appointment->refresh();

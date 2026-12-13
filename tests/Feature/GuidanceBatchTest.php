@@ -206,7 +206,7 @@ class GuidanceBatchTest extends TestCase
                 'action' => 'save',
                 'remarks' => 'Reviewed for batch archive.', 'review_confirmed' => 1,
                 'recommendations' => 'Fit for deployment',
-                ...($appointment->test_category === 'psychological' ? ['interpretation' => 'both_normal'] : []),
+                ...($appointment->test_category === 'psychological' ? ['interpretation' => 'both_normal', 'administered_by' => 'jenny_mae_pascua'] : []),
             ])->assertOk()->assertJsonPath('is_archived', false);
         }
 

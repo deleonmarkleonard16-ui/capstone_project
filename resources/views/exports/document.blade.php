@@ -8,6 +8,13 @@
     $officialHeader = $officialAsset('-header');
     $officialFooter = $officialAsset('-footer');
     $officialPage = $orientation === 'portrait' ? $officialAsset('') : null;
+    $certificateTemplate = '';
+    if (count($certificates) > 0 && \App\Support\AssessmentReportTemplate::sourcePath()) {
+        $templatePath = \App\Support\AssessmentReportTemplate::sourcePath();
+        if (in_array(mime_content_type($templatePath), ['image/png', 'image/jpeg'], true)) {
+            $certificateTemplate = 'data:'.mime_content_type($templatePath).';base64,'.base64_encode(file_get_contents($templatePath));
+        }
+    }
 @endphp
 
 <!doctype html>
@@ -57,6 +64,8 @@
         .certificate-bottom p { margin: 0 0 2mm; }
         .certificate-footer { width: 100%; margin-top: 5mm; }
         .certificate-footer img { display: block; width: 100%; height: auto; }
+        .certificate-layout-background { position: fixed; top: -9mm; left: -13mm; width: 210mm; height: 297mm; z-index: -1000; }
+        @if($certificateTemplate) .certificate-brand { visibility: hidden; } @endif
         .no-print { margin: 15px 0; }
         @media print {
             .no-print, nav, .sidebar, .app-sidebar, .app-header, header:not(.document-header):not(.certificate-brand) { display: none !important; }
@@ -67,6 +76,7 @@
     </style>
 </head>
 <body>
+    @if($certificateTemplate)<img class="certificate-layout-background" src="{{ $certificateTemplate }}" alt="">@endif
     @if($officialReport)
         @if($orientation === 'portrait')
             <img class="official-report-page" src="{{ $officialPage }}" alt="Official PSU San Carlos City Campus letterhead">

@@ -51,17 +51,26 @@ class DocumentExportService
 
     private function applyAssessmentReportTemplate(string $reportPdf, array $document): string
     {
-        if (! in_array($document['view'] ?? null, [
+        $assessmentReport = in_array($document['view'] ?? null, [
             'guidance.psychological-report',
             'guidance.personality-assessment-report',
             'guidance.career-assessment-report',
             'guidance.batches.print',
-        ], true)) {
+        ], true);
+        $documentCertificate = ! empty($document['certificates']) && ! empty($document['certificateBrand']);
+        if (! $assessmentReport && ! $documentCertificate) {
             return $reportPdf;
         }
 
         $backgroundPath = AssessmentReportTemplate::pdfPath();
+        $backgroundImage = null;
         if (! $backgroundPath) {
+            $sourcePath = AssessmentReportTemplate::sourcePath();
+            if ($sourcePath && in_array(mime_content_type($sourcePath), ['image/png', 'image/jpeg'], true)) {
+                $backgroundImage = $sourcePath;
+            }
+        }
+        if (! $backgroundPath && ! $backgroundImage) {
             return $reportPdf;
         }
 
@@ -73,15 +82,22 @@ class DocumentExportService
         try {
             file_put_contents($reportPath, $reportPdf);
             $pdf = new Fpdi;
-            $pdf->setSourceFile($backgroundPath);
-            $backgroundPage = $pdf->importPage(1);
+            $backgroundPage = null;
+            if ($backgroundPath) {
+                $pdf->setSourceFile($backgroundPath);
+                $backgroundPage = $pdf->importPage(1);
+            }
             $reportPages = $pdf->setSourceFile($reportPath);
             $width = 210;
             $height = 297;
 
             for ($pageNumber = 1; $pageNumber <= $reportPages; $pageNumber++) {
                 $pdf->AddPage('P', [$width, $height]);
-                $pdf->useTemplate($backgroundPage, 0, 0, $width, $height);
+                if ($backgroundPage !== null) {
+                    $pdf->useTemplate($backgroundPage, 0, 0, $width, $height);
+                } elseif ($backgroundImage) {
+                    $pdf->Image($backgroundImage, 0, 0, $width, $height);
+                }
                 $reportPage = $pdf->importPage($pageNumber);
                 $pdf->useTemplate($reportPage, 0, 0, $width, $height);
             }

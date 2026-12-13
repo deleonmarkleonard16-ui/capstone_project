@@ -16,6 +16,9 @@
         <i class="bi bi-plus-lg me-1"></i> Add New Program / Course
     </button>
     @endif
+    @if(auth()->user()->role === 'admin')
+    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.settings.print-formats') }}"><i class="bi bi-printer me-1"></i>Guidance Print Formats</a>
+    @endif
 </div>
 
 <div class="module-tabs-wrapper mb-4">
@@ -32,42 +35,8 @@
             <i class="bi bi-person-gear me-1"></i><span class="tab-label">Account Management</span>
         </a>
     </li>
-    @if(auth()->user()->role === 'admin')
-    <li class="nav-item flex-shrink-0">
-        <a class="nav-link {{ request('tab') === 'print-formats' ? 'active fw-bold' : '' }}"
-           href="{{ route(auth()->user()->role.'.settings.index', ['tab' => 'print-formats']) }}">
-            <i class="bi bi-printer me-1"></i><span class="tab-label">Guidance Print Formats</span>
-        </a>
-    </li>
-    @endif
 </ul>
 </div>
-
-@if(auth()->user()->role === 'admin')
-@if(request('tab') === 'print-formats')
-<div class="card page-card shadow-sm">
-    <div class="card-header bg-white py-3"><h2 class="h6 mb-1 fw-bold">Guidance Assessment Print Formats</h2><p class="small text-muted mb-0">Upload an HTML fragment for each assessment. Put <code>{{ '{{report}}' }}</code> where the current result should appear. Templates affect PDF and browser print reports, including batch printing.</p></div>
-    <div class="card-body">
-        @foreach(\App\Services\GuidancePrintTemplateService::CATEGORIES as $category => $label)
-            <form method="post" enctype="multipart/form-data" action="{{ route(auth()->user()->role.'.settings.print-template', $category) }}" class="border rounded p-3 mb-3">
-                @csrf
-                <h3 class="h6 fw-bold">{{ $label }}</h3>
-                <p class="small text-muted">Current format: {{ $printTemplates[$category] ? 'Custom HTML template uploaded' : 'System default' }}</p>
-                <label class="form-label" for="template-{{ $category }}">Upload HTML template (.html, max 512 KB)</label>
-                <input class="form-control" id="template-{{ $category }}" name="template" type="file" accept=".html,.htm,text/html">
-                @error('template')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
-                <div class="d-flex gap-2 mt-3">
-                    <button class="btn btn-primary btn-sm" type="submit">Upload / Replace Format</button>
-                    @if($printTemplates[$category])
-                        <button class="btn btn-outline-secondary btn-sm" type="submit" name="remove_template" value="1" formnovalidate>Restore System Default</button>
-                    @endif
-                </div>
-            </form>
-        @endforeach
-    </div>
-</div>
-@endif
-@endif
 
 @if(request('tab', 'courses') === 'courses')
 {{-- ── COMPACT COURSE / PROGRAM TABLE ── --}}

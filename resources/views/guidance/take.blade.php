@@ -16,7 +16,12 @@ body { user-select:none; -webkit-user-select:none; }
 .stepper-pill { flex: 1; height: 6px; background: #e2e8f0; border-radius: 3px; transition: background 0.3s; }
 .stepper-pill.active { background: #2563eb; }
 .stepper-pill.completed { background: #16a34a; }
-.guidance-answer-sheet { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-columns: auto; }
+.guidance-answer-sheet { grid-auto-flow: row; grid-template-columns: repeat(var(--assessment-columns, 1), minmax(0, 1fr)); grid-template-rows: none; grid-auto-columns: auto; }
+.guidance-answer-sheet .answer-sheet-row { align-items: flex-start; flex-direction: column; }
+.guidance-answer-sheet .answer-sheet-options { justify-content: flex-start; width: 100%; }
+.guidance-answer-sheet.assessment-spacing-compact { gap: 6px; }
+.guidance-answer-sheet.assessment-spacing-compact .answer-sheet-row { gap: 4px; padding: 7px; }
+@media (max-width: 767.98px) { .guidance-answer-sheet { grid-template-columns: minmax(0, 1fr); } }
 
 </style>
 @endpush
@@ -144,11 +149,12 @@ body { user-select:none; -webkit-user-select:none; }
                     $test = $section['test'];
                     $def = $definitions[$test] ?? $definition;
                     $isSingle = !$appointment->test_types;
-                    
+                    $module = in_array($test, ['dass21', 'phq9', 'gad7'], true) ? 'psychological' : ($test === 'bfpi' ? 'personality' : 'career');
+                    $layout = $assessmentLayouts[$module] ?? ['columns' => 1, 'spacing' => 'comfortable'];
                 @endphp
 
                 <div class="assessment-step" data-step="{{ $stepNum }}" data-test="{{ $test }}" @if($stepNum !== 1) hidden @endif>
-                    <div class="answer-sheet-matrix guidance-answer-sheet" data-total-items="{{ count($section['items']) }}">
+                    <div class="answer-sheet-matrix guidance-answer-sheet {{ $layout['spacing'] === 'compact' ? 'assessment-spacing-compact' : '' }}" style="--assessment-columns: {{ (int) $layout['columns'] }}" data-total-items="{{ count($section['items']) }}">
                         @foreach($section['items'] as $item)
                             @php
                                 $inputName = $isSingle ? "answers[{$item}]" : "answers[{$test}][{$item}]";

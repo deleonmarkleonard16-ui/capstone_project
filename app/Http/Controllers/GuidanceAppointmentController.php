@@ -71,6 +71,13 @@ class GuidanceAppointmentController extends Controller
         $definitions = [];
         foreach ($qr->appointment->testTypes() as $test) $definitions[$test] = $scoring->answerSheetDefinition($test);
         $definition = $definitions[$qr->appointment->test_type] ?? reset($definitions);
+        $assessmentLayouts = [];
+        foreach (['psychological', 'personality', 'career'] as $module) {
+            $assessmentLayouts[$module] = [
+                'columns' => (int) \App\Models\GuidanceSetting::valueOf('assessment_layout.'.$module.'.columns', '1'),
+                'spacing' => \App\Models\GuidanceSetting::valueOf('assessment_layout.'.$module.'.spacing', 'comfortable'),
+            ];
+        }
         return view('guidance.take', [
             'token' => $token,
             'appointment' => $qr->appointment,
@@ -78,6 +85,7 @@ class GuidanceAppointmentController extends Controller
             'definitions' => $definitions,
             'sessionState' => $sessions->state($qr->appointment),
             'sections' => $sessions->sections($qr->appointment),
+            'assessmentLayouts' => $assessmentLayouts,
         ]);
     }
 

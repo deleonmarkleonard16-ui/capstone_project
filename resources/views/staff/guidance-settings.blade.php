@@ -32,6 +32,12 @@
             <i class="bi bi-person-gear me-1"></i><span class="tab-label">Account Management</span>
         </a>
     </li>
+    <li class="nav-item flex-shrink-0">
+        <a class="nav-link {{ request('tab') === 'assessment-layout' ? 'active fw-bold' : '' }}"
+           href="{{ route(auth()->user()->role.'.settings.index', ['tab' => 'assessment-layout']) }}">
+            <i class="bi bi-layout-text-window me-1"></i><span class="tab-label">Assessment Layout</span>
+        </a>
+    </li>
 </ul>
 </div>
 
@@ -192,6 +198,44 @@
     </div>
 </div>
 
+@elseif(request('tab') === 'assessment-layout')
+<div class="card page-card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h2 class="h6 mb-1 fw-bold">Assessment Display Layout</h2>
+        <p class="small text-muted mb-0">Choose how answer items appear for each assessment. These settings change spacing and columns only; questions, choices, scoring, and saved responses stay the same.</p>
+    </div>
+    <div class="card-body">
+        @if(session('success'))
+            <div class="alert alert-success" role="status">{{ session('success') }}</div>
+        @endif
+        <form method="POST" action="{{ route('admin.settings.assessment-layout.save') }}">
+            @csrf
+            <div class="row g-3">
+                @foreach(['psychological' => 'Psychological Assessment', 'personality' => 'Personality Test', 'career' => 'Career Test'] as $module => $label)
+                    <div class="col-12 col-xl-4">
+                        <section class="border rounded-3 p-3 h-100" aria-labelledby="layout-{{ $module }}-title">
+                            <h3 class="h6 fw-bold mb-3" id="layout-{{ $module }}-title">{{ $label }}</h3>
+                            <label class="form-label small fw-semibold" for="layout-{{ $module }}-columns">Items per row</label>
+                            <select class="form-select mb-3" id="layout-{{ $module }}-columns" name="layouts[{{ $module }}][columns]">
+                                @foreach([1 => '1 column', 2 => '2 columns', 3 => '3 columns'] as $value => $option)
+                                    <option value="{{ $value }}" @selected(($assessmentLayouts[$module]['columns'] ?? 1) === $value)>{{ $option }}</option>
+                                @endforeach
+                            </select>
+                            <label class="form-label small fw-semibold" for="layout-{{ $module }}-spacing">Item spacing</label>
+                            <select class="form-select" id="layout-{{ $module }}-spacing" name="layouts[{{ $module }}][spacing]">
+                                <option value="comfortable" @selected(($assessmentLayouts[$module]['spacing'] ?? 'comfortable') === 'comfortable')>Comfortable</option>
+                                <option value="compact" @selected(($assessmentLayouts[$module]['spacing'] ?? 'comfortable') === 'compact')>Compact</option>
+                            </select>
+                        </section>
+                    </div>
+                @endforeach
+            </div>
+            <div class="d-flex justify-content-end mt-4">
+                <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i> Save Assessment Layouts</button>
+            </div>
+        </form>
+    </div>
+</div>
 @elseif(request('tab') === 'staff')
 {{-- ── STAFF ACCOUNTS TAB ── --}}
 <div class="card page-card shadow-sm p-4">

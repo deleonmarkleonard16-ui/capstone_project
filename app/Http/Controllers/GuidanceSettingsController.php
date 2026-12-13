@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\AccountCreatedMail;
 use App\Models\Course;
+use App\Models\GuidanceSetting;
 use App\Models\User;
 use App\Support\CourseCatalog;
 use Illuminate\Http\Request;
@@ -27,7 +28,41 @@ class GuidanceSettingsController extends Controller
             'courses' => Course::orderBy('code')->get(),
             'users' => User::whereHas('roleLookup', fn ($query) => $query->whereIn('slug', ['admin', 'staff']))
                 ->with('roleLookup')->orderBy('name')->get(),
+            'assessmentLayouts' => collect(['psychological', 'personality', 'career'])->mapWithKeys(fn ($module) => [$module => [
+                'columns' => (int) GuidanceSetting::valueOf('assessment_layout.'.$module.'.columns', '1'),
+                'spacing' => GuidanceSetting::valueOf('assessment_layout.'.$module.'.spacing', 'comfortable'),
+            ]]),
         ]);
+    }
+
+    public function saveAssessmentLayouts(Request $request)
+    {
+        $data = $request->validate([
+            'layouts' => ['required', 'array:psychological,personality,career'],
+            'layouts.psychological' => ['required', 'array:columns,spacing'],
+            'layouts.personality' => ['required', 'array:columns,spacing'],
+            'layouts.career' => ['required', 'array:columns,spacing'],
+            'layouts.psychological.columns' => ['required', 'integer', 'in:1,2,3'],
+            'layouts.personality.columns' => ['required', 'integer', 'in:1,2,3'],
+            'layouts.career.columns' => ['required', 'integer', 'in:1,2,3'],
+            'layouts.psychological.spacing' => ['required', 'in:compact,comfortable'],
+            'layouts.personality.spacing' => ['required', 'in:compact,comfortable'],
+            'layouts.career.spacing' => ['required', 'in:compact,comfortable'],
+        ]);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($data) {
+            foreach ($data['layouts'] as $module => $layout) {
+                foreach ($layout as $setting => $value) {
+                    GuidanceSetting::updateOrCreate(
+                        ['key' => "assessment_layout.{$module}.{$setting}"],
+                        ['value' => (string) $value]
+                    );
+                }
+            }
+        });
+
+        return redirect()->route('admin.settings.index', ['tab' => 'assessment-layout'])
+            ->with('success', 'Assessment layouts saved. New assessment pages will use these display settings.');
     }
 
     public function course(Request $request, ?Course $course = null)

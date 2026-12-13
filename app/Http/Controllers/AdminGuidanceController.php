@@ -153,6 +153,9 @@ class AdminGuidanceController extends Controller
     {
         $data = $request->validate([
             'remarks' => 'nullable|string|max:5000',
+            'interpretation' => $appointment->test_category === 'psychological'
+                ? ['nullable', 'string', Rule::in(array_keys(GuidanceAppointment::PSYCHOLOGICAL_INTERPRETATIONS))]
+                : 'nullable|string|max:40',
             'recommendations' => 'nullable|string|max:500',
             'review_confirmed' => 'nullable|boolean',
             'action' => ['required', Rule::in(['save', 'move_to_review', 'archive', 'complete_and_archive'])],
@@ -171,15 +174,24 @@ class AdminGuidanceController extends Controller
                     'A submitted assessment is required before confirming evaluation.');
                 \Illuminate\Support\Facades\Validator::make([
                     'remarks' => array_key_exists('remarks', $data) ? $data['remarks'] : $locked->remarks,
+                    'interpretation' => array_key_exists('interpretation', $data) ? $data['interpretation'] : $locked->interpretation,
                     'recommendations' => array_key_exists('recommendations', $data) ? $data['recommendations'] : $locked->recommendations,
                     'review_confirmed' => $request->input('review_confirmed'),
-                ], ['remarks' => 'required|string|max:5000', 'recommendations' => 'required|string|max:500', 'review_confirmed' => 'accepted'], [
+                ], [
+                    'remarks' => 'required|string|max:5000',
+                    'interpretation' => $locked->test_category === 'psychological'
+                        ? ['required', 'string', Rule::in(array_keys(GuidanceAppointment::PSYCHOLOGICAL_INTERPRETATIONS))]
+                        : 'nullable',
+                    'recommendations' => 'required|string|max:500',
+                    'review_confirmed' => 'accepted',
+                ], [
                     'review_confirmed.accepted' => 'Confirm that you reviewed the results, remarks, and recommendation before finalizing evaluation.',
                 ])->validate();
             }
 
             $update = [
                 'remarks' => array_key_exists('remarks', $data) ? $data['remarks'] : $locked->remarks,
+                'interpretation' => array_key_exists('interpretation', $data) ? $data['interpretation'] : $locked->interpretation,
                 'recommendations' => array_key_exists('recommendations', $data) ? $data['recommendations'] : $locked->recommendations,
                 'reviewed_by' => $request->user()->id,
             ];

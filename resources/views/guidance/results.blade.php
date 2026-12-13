@@ -282,6 +282,7 @@
             @if($appointment->status === 'Under review' && !$appointment->is_archived && !$appointment->archived_at)
                 @include('guidance.partials.counselor-evaluation')
                 <div class="d-none d-print-block">
+                    @if($appointment->interpretationText())<div class="mb-2"><strong>Interpretation:</strong> {{ $appointment->interpretationText() }}</div>@endif
                     <h4 class="h6 fw-bold">Counselor Remarks &amp; Recommendations:</h4>
                     <div style="white-space: pre-line;">{{ $appointment->remarks }}</div>
                     @if(filled($appointment->recommendations))
@@ -297,7 +298,7 @@
                 @unless($appointment->is_archived || $appointment->archived_at)
                 <button class="btn btn-sm btn-outline-primary no-print" type="button"
                         data-bs-toggle="collapse" data-bs-target="#counselor-remarks-form"
-                        aria-expanded="{{ $errors->hasAny(['remarks', 'recommendations']) ? 'true' : 'false' }}"
+                        aria-expanded="{{ $errors->hasAny(['interpretation', 'remarks', 'recommendations']) ? 'true' : 'false' }}"
                         aria-controls="counselor-remarks-form">
                     <i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Edit remarks
                 </button>
@@ -309,7 +310,10 @@
             @endif
 
             <div class="border rounded p-3 bg-light mb-3" style="min-height: 80px;">
-                @if(filled($appointment->remarks) || filled($appointment->recommendations))
+                @if($appointment->interpretationText() || filled($appointment->remarks) || filled($appointment->recommendations))
+                    @if($appointment->interpretationText())
+                        <div class="mb-2"><strong>Interpretation:</strong> <span style="white-space: pre-line;">{{ $appointment->interpretationText() }}</span></div>
+                    @endif
                     @if(filled($appointment->remarks))
                         <div class="mb-2" style="white-space: pre-line;">{{ $appointment->remarks }}</div>
                     @endif
@@ -322,10 +326,22 @@
             </div>
 
             @unless($appointment->is_archived || $appointment->archived_at)
-            <div id="counselor-remarks-form" class="collapse {{ $errors->hasAny(['remarks', 'recommendations']) ? 'show' : '' }} no-print mb-4">
+            <div id="counselor-remarks-form" class="collapse {{ $errors->hasAny(['interpretation', 'remarks', 'recommendations']) ? 'show' : '' }} no-print mb-4">
                 <form method="POST" action="{{ route(auth()->user()->role.'.guidance-appointments.evaluate', $appointment) }}" class="border rounded p-3">
                     @csrf
                     <input type="hidden" name="action" value="save">
+                    @if($appointment->test_category === 'psychological')
+                    <div class="mb-3">
+                        <label for="counselor-interpretation" class="form-label fw-semibold">Interpretation</label>
+                        <select id="counselor-interpretation" name="interpretation" class="form-select @error('interpretation') is-invalid @enderror">
+                            <option value="">Select an interpretation</option>
+                            @foreach($appointment->interpretationOptions() as $key => $option)
+                                <option value="{{ $key }}" @selected(old('interpretation', $appointment->interpretation) === $key)>{{ $option }}</option>
+                            @endforeach
+                        </select>
+                        @error('interpretation')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    @endif
                     <div class="mb-3">
                         <label for="counselor-remarks" class="form-label fw-semibold">Remarks</label>
                         <textarea id="counselor-remarks" name="remarks" rows="4" maxlength="5000"

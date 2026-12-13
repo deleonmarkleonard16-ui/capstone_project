@@ -9,6 +9,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class GuidanceAppointment extends Model
 {
     public const STATUSES = ['Pending Payment', 'Receipt Uploaded', 'Approved', 'In-Progress', 'Terminated', 'Under review', 'Completed'];
+    public const PSYCHOLOGICAL_INTERPRETATIONS = [
+        'both_normal' => "If both normal: {name}'s scores across the tests are consistent and within normal or minimal range. This suggests adaptive coping mechanisms in managing stressors. (Fit for deployment)",
+        'both_average_or_moderate' => "If both average or moderate: {name}'s scores across the tests are consistent and within the average range. This suggests a need for psychosocial intervention to prevent symptom alleviation and management. (Fit for deployment with reservation)",
+        'high_anxiety_without_depression' => "If high anxiety without depression: {name}'s scores show a significant level of anxiety, with no significant level of depression. This suggests an urgent need for psychological support. (For counseling)",
+        'high_depression' => "If both are high in depression: {name}'s scores across the tests show a significant level of psychological distress. This suggests an urgent need for diagnosis/remediation/psychological support. (For counseling)",
+    ];
     protected $primaryKey = 'guidance_appointment_id';
     protected $guarded = ['guidance_appointment_id'];
 
@@ -64,7 +70,27 @@ class GuidanceAppointment extends Model
     public function evaluationIsComplete(): bool
     {
         return $this->reviewed_at !== null && $this->reviewed_by !== null
-            && trim((string) $this->remarks) !== '' && trim((string) $this->recommendations) !== '';
+            && trim((string) $this->remarks) !== '' && trim((string) $this->recommendations) !== ''
+            && ($this->test_category !== 'psychological' || isset(self::PSYCHOLOGICAL_INTERPRETATIONS[$this->interpretation]));
+    }
+
+    public function interpretationOptions(): array
+    {
+        $request = $this->serviceRequest;
+        $parts = array_filter([
+            trim((string) ($request?->honorific ?? '')),
+            trim((string) ($request?->first_name ?? $this->applicant?->first_name ?? '')),
+            trim((string) ($request?->middle_name ?? '')),
+            trim((string) ($request?->last_name ?? $this->applicant?->last_name ?? '')),
+        ]);
+        $name = implode(' ', $parts) ?: 'The examinee';
+
+        return array_map(static fn (string $text): string => str_replace('{name}', $name, $text), self::PSYCHOLOGICAL_INTERPRETATIONS);
+    }
+
+    public function interpretationText(): ?string
+    {
+        return $this->interpretationOptions()[$this->interpretation] ?? null;
     }
     public function applicant(): BelongsTo
     {

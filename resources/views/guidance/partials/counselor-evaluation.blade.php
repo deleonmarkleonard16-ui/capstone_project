@@ -2,7 +2,7 @@
     <section class="col-12 no-print" aria-label="Counselor evaluation">
         <hr>
         <h3 class="h5 text-warning"><i class="bi bi-clipboard2-check me-2"></i>Counselor Evaluation</h3>
-        <p class="text-muted small">Review the student's results above, fill in your remarks and recommendation, then choose an action.</p>
+        <p class="text-muted small">Review the student's results above, select the interpretation, fill in your remarks and recommendation, then choose an action.</p>
         <form method="post"
               data-evaluation-form
               action="{{ route(auth()->user()->role.'.guidance-appointments.evaluate', $appointment) }}"
@@ -13,15 +13,27 @@
                     @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
                 </ul></div>
             @endif
+            @if($appointment->test_category === 'psychological')
+            <div class="mb-3">
+                <label class="form-label fw-bold" for="eval-interpretation-{{ $appointment->getKey() }}">III. Interpretation</label>
+                <select class="form-select @error('interpretation') is-invalid @enderror" id="eval-interpretation-{{ $appointment->getKey() }}" name="interpretation" data-psychological-interpretation>
+                    <option value="">Select an interpretation</option>
+                    @foreach($appointment->interpretationOptions() as $key => $option)
+                        <option value="{{ $key }}" @selected(old('interpretation', $appointment->interpretation) === $key)>{{ $option }}</option>
+                    @endforeach
+                </select>
+                @error('interpretation')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            @endif
             <div class="mb-3">
                 <label class="form-label fw-bold" for="eval-remarks-{{ $appointment->getKey() }}">
-                    IV. Remarks <span class="text-muted fw-normal">(Counselor notes)</span>
+                    {{ $appointment->test_category === 'psychological' ? 'IV.' : 'III.' }} Remarks <span class="text-muted fw-normal">(Counselor notes)</span>
                 </label>
                 <textarea class="form-control" id="eval-remarks-{{ $appointment->getKey() }}" name="remarks" rows="4" maxlength="5000"
                           placeholder="Enter your clinical remarks here…">{{ old('remarks', filled($appointment->remarks) ? $appointment->remarks : $appointment->defaultEvaluationRemarks()) }}</textarea>
             </div>
             <div class="mb-3">
-                <label class="form-label fw-bold">V. Recommendation</label>
+                <label class="form-label fw-bold">{{ $appointment->test_category === 'psychological' ? 'V.' : 'IV.' }} Recommendation</label>
                 @if($appointment->test_category === 'psychological')
                     @foreach(\App\Services\PsychologicalReportService::RECOMMENDATIONS as $option)
                         <div class="form-check">
@@ -57,6 +69,7 @@
             <div class="border rounded p-3 mb-3 bg-light">
                 <h4 class="h6">Evaluation checklist</h4>
                 <ul class="small mb-3" aria-live="polite">
+                    @if($appointment->test_category === 'psychological')<li data-evaluation-check="interpretation">Interpretation: select a result.</li>@endif
                     <li data-evaluation-check="remarks">Remarks: review the notes above.</li>
                     <li data-evaluation-check="recommendation">Recommendation: select a disposition.</li>
                     <li data-evaluation-check="confirmation">Review confirmation: pending.</li>
@@ -64,7 +77,7 @@
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="review_confirmed" value="1" id="review-confirmed-{{ $appointment->getKey() }}"
                            @checked(old('review_confirmed', $appointment->evaluationIsComplete()))>
-                    <label class="form-check-label" for="review-confirmed-{{ $appointment->getKey() }}">I reviewed the assessment results, remarks, and recommendation, including any default text.</label>
+                    <label class="form-check-label" for="review-confirmed-{{ $appointment->getKey() }}">I reviewed the assessment results, interpretation, remarks, and recommendation, including any default text.</label>
                 </div>
                 <p class="small text-muted mt-2 mb-0">You can save a draft without confirmation. Complete this checklist before archiving or marking a batch assessment as reviewed.</p>
             </div>

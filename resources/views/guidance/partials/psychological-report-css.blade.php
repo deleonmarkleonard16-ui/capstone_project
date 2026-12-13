@@ -1,4 +1,4 @@
-@page { size: A4 portrait; margin: 50mm 13mm 30mm; }
+@page { size: A4 portrait; margin: 50mm 13mm 25mm; }
 body { font-family: 'DejaVu Sans', Arial, sans-serif; color: #111; font-size: 10px; line-height: 1.25; margin: 0; }
 .assessment-letterhead { position: fixed; top: -50mm; left: -13mm; width: 210mm; height: 297mm; z-index: -1000; }
 .assessment-report { width: 100%; max-width: 184mm; margin: 0 auto; }
@@ -11,15 +11,15 @@ body { font-family: 'DejaVu Sans', Arial, sans-serif; color: #111; font-size: 10
 .letterhead-copy strong { font-size: 9px; }
 .letterhead-copy span:last-child { font-size: 7px; margin-top: 1mm; }
 .university-seal { display: table-cell; width: 22mm; height: 22mm; object-fit: contain; vertical-align: middle; }
-.office-heading { text-align: center; border-bottom: 1px solid #333; margin-bottom: 3mm; padding-bottom: 2mm; }
+.office-heading { text-align: center; border-bottom: 1px solid #333; margin-bottom: 2mm; padding-bottom: 1mm; }
 h1, h2 { font-size: 10px; margin: 1px 0; }
 .office-heading h2 { font-size: 9px; text-decoration: underline; }
 .office-heading h3 { font-size: 14px; margin: 2px 0 0; }
-h3 { font-size: 9px; margin: 3mm 0 1mm; }
+h3 { font-size: 8px; margin: 2mm 0 .5mm; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.profile td { width: 50%; padding: 3px 6px 3px 0; vertical-align: top; }
+.profile td { width: 50%; padding: 2px 4px 2px 0; vertical-align: top; }
 .field { border-bottom: 1px solid #555; overflow-wrap: break-word; }
-.matrix th, .matrix td { border: 1px solid #222; padding: 3px 3px; vertical-align: middle; }
+.matrix th, .matrix td { border: 1px solid #222; padding: 2px 3px; vertical-align: middle; }
 .matrix .scale { width: 43%; text-align: left; }
 .career-matrix thead th:nth-child(1) { width: 24%; }
 .career-matrix thead th:nth-child(2) { width: 33%; }
@@ -39,6 +39,7 @@ tr, .recommendations, .signatures, footer { page-break-inside: avoid; }
 thead { display: table-header-group; }
 h3 { page-break-after: avoid; }
 .recommendations p { margin: 2px 0; }
+.remarks p { margin: 1px 0; font-size: 8px; line-height: 1.1; }
 .note, .incomplete { font-size: 8px; }
 .signatures { margin: 6px 0 3px; }
 .signatures td { width: 50%; padding-right: 24px; vertical-align: top; }

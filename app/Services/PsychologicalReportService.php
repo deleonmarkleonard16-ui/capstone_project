@@ -77,6 +77,7 @@ class PsychologicalReportService
                 ['title' => 'II. Summary of Patient Health Questionnaire (PHQ-9)', 'columns' => $phqColumns, 'rows' => [['label' => 'PHQ-9', 'description' => '', 'selected' => $phq]]],
                 ['title' => 'III. Summary of General Anxiety Disorder (GAD-7)', 'columns' => $gadColumns, 'rows' => [['label' => 'GAD-7', 'description' => '', 'selected' => $gad]]],
             ],
+            'interpretation' => $appointment->interpretationText(),
             // Prefer counselor-entered DB value; fall back to auto-computed
             'recommendation' => $appointment->recommendations ?: $recommendation,
             'complete' => $complete,

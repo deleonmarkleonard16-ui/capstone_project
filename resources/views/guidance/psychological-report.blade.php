@@ -57,9 +57,17 @@
             </section>
         @endforeach
 
-        {{-- IV. Remarks --}}
+        {{-- IV. Interpretation --}}
+        @if($interpretation)
         <section class="remarks">
-            <h3>IV. Remarks:</h3>
+            <h3>IV. Interpretation:</h3>
+            <p>{{ $interpretation }}</p>
+        </section>
+        @endif
+
+        {{-- V. Remarks --}}
+        <section class="remarks">
+            <h3>V. Remarks:</h3>
             @if($remarks)
                 <p>{{ $remarks }}</p>
             @else
@@ -68,9 +76,9 @@
             @endif
         </section>
 
-        {{-- V. Recommendation --}}
+        {{-- VI. Recommendation --}}
         <section class="recommendations">
-            <h3>V. Recommendation:</h3>
+            <h3>VI. Recommendation:</h3>
             @foreach(\App\Services\PsychologicalReportService::RECOMMENDATIONS as $option)
                 <p>{{ $recommendation === $option ? '[X]' : '[ ]' }} {{ $option }}</p>
             @endforeach

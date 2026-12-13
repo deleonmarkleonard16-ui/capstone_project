@@ -1,9 +1,11 @@
 (() => {
     function update(form) {
         const remarks = form.querySelector('[name="remarks"]');
+        const interpretation = form.querySelector('[name="interpretation"]');
         const recommendation = form.querySelector('[name="recommendations"]:checked');
         const confirmation = form.querySelector('[name="review_confirmed"]');
         const checks = {
+            interpretation: `Interpretation: ${interpretation?.value ? 'selected' : 'required before finalizing'}.`,
             remarks: `Remarks: ${remarks?.value.trim() ? 'complete' : 'required before finalizing'}.`,
             recommendation: `Recommendation: ${recommendation ? 'selected' : 'required before finalizing'}.`,
             confirmation: `Review confirmation: ${confirmation?.checked ? 'confirmed' : 'pending'}.`,
@@ -20,7 +22,7 @@
     ['input', 'change'].forEach(type => document.addEventListener(type, event => {
         const form = event.target.closest('[data-evaluation-form]');
         if (!form) return;
-        form.querySelectorAll('input, textarea').forEach(input => input.setCustomValidity(''));
+        form.querySelectorAll('input, textarea, select').forEach(input => input.setCustomValidity(''));
         update(form);
     }));
     document.addEventListener('submit', event => {
@@ -30,9 +32,11 @@
         const finalizing = ['archive', 'complete_and_archive'].includes(event.submitter?.value);
         if (!finalizing && !confirmation?.checked) return;
         const remarks = form.querySelector('[name="remarks"]');
+        const interpretation = form.querySelector('[name="interpretation"]');
         const recommendation = form.querySelector('[name="recommendations"]:checked');
         let invalid;
-        if (!remarks?.value.trim()) invalid = remarks;
+        if (interpretation && !interpretation.value) invalid = interpretation;
+        else if (!remarks?.value.trim()) invalid = remarks;
         else if (!recommendation) invalid = form.querySelector('[name="recommendations"]');
         else if (!confirmation?.checked) invalid = confirmation;
         if (invalid) {

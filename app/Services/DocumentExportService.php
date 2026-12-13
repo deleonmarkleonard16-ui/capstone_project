@@ -4,8 +4,10 @@ namespace App\Services;
 
 use Dompdf\Dompdf;
 use Dompdf\Options;
+use App\Support\AssessmentReportTemplate;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
+use setasign\Fpdi\Fpdi;
 
 class DocumentExportService
 {
@@ -44,7 +46,50 @@ class DocumentExportService
             throw new \RuntimeException('The PDF generator returned an empty document.');
         }
 
-        return $bytes;
+        return $this->applyAssessmentReportTemplate($bytes, $document);
+    }
+
+    private function applyAssessmentReportTemplate(string $reportPdf, array $document): string
+    {
+        if (! in_array($document['view'] ?? null, [
+            'guidance.psychological-report',
+            'guidance.personality-assessment-report',
+            'guidance.career-assessment-report',
+            'guidance.batches.print',
+        ], true)) {
+            return $reportPdf;
+        }
+
+        $backgroundPath = AssessmentReportTemplate::pdfPath();
+        if (! $backgroundPath) {
+            return $reportPdf;
+        }
+
+        $reportPath = tempnam(sys_get_temp_dir(), 'assessment-report-');
+        if ($reportPath === false) {
+            throw new \RuntimeException('Unable to create a temporary report file.');
+        }
+
+        try {
+            file_put_contents($reportPath, $reportPdf);
+            $pdf = new Fpdi;
+            $pdf->setSourceFile($backgroundPath);
+            $backgroundPage = $pdf->importPage(1);
+            $reportPages = $pdf->setSourceFile($reportPath);
+            $width = 210;
+            $height = 297;
+
+            for ($pageNumber = 1; $pageNumber <= $reportPages; $pageNumber++) {
+                $pdf->AddPage('P', [$width, $height]);
+                $pdf->useTemplate($backgroundPage, 0, 0, $width, $height);
+                $reportPage = $pdf->importPage($pageNumber);
+                $pdf->useTemplate($reportPage, 0, 0, $width, $height);
+            }
+
+            return $pdf->Output('S');
+        } finally {
+            @unlink($reportPath);
+        }
     }
 
     private function docx(array $document): string

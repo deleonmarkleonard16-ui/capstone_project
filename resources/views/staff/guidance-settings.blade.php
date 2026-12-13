@@ -208,6 +208,36 @@
         @if(session('success'))
             <div class="alert alert-success" role="status">{{ session('success') }}</div>
         @endif
+        @if($errors->has('report_template'))
+            <div class="alert alert-danger" role="alert">{{ $errors->first('report_template') }}</div>
+        @endif
+        <section class="border rounded-3 p-3 mb-4" aria-labelledby="report-template-heading">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-7">
+                    <h3 class="h6 fw-bold mb-1" id="report-template-heading">Printed Assessment Report Layout</h3>
+                    <p class="small text-muted mb-2">Upload one A4 portrait report layout. It is shared by psychological, career, and personality printouts, PDF exports, and batch PDFs.</p>
+                    <p class="small text-muted mb-3">Accepted files: PDF, DOCX, PNG, or JPG (up to 20 MB). Use a single A4 portrait page. DOCX files are converted to PDF when uploaded. The current layout stays active until a replacement is saved.</p>
+                    <form method="POST" action="{{ route('admin.settings.assessment-layout.template') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-end">
+                        @csrf
+                        <div>
+                            <label class="form-label small fw-semibold" for="report-template">New shared report layout</label>
+                            <input class="form-control form-control-sm" id="report-template" name="report_template" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg" required>
+                        </div>
+                        <button class="btn btn-primary btn-sm" type="submit">Upload layout</button>
+                    </form>
+                </div>
+                <div class="col-lg-5 text-center">
+                    @if($reportTemplatePreview)
+                        <img src="{{ $reportTemplatePreview }}" alt="Current shared assessment report layout" style="max-width:100%;max-height:220px;object-fit:contain;border:1px solid #dee2e6;border-radius:.25rem">
+                        <div class="small text-muted mt-1">Current print background</div>
+                    @elseif($reportTemplateUrl)
+                        <a class="btn btn-outline-primary btn-sm" href="{{ $reportTemplateUrl }}" target="_blank" rel="noopener">Open current report template</a>
+                    @else
+                        <div class="small text-muted">No report background is available.</div>
+                    @endif
+                </div>
+            </div>
+        </section>
         <form method="POST" action="{{ route('admin.settings.assessment-layout.save') }}">
             @csrf
             <div class="row g-3">

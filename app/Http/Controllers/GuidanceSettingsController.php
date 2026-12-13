@@ -6,10 +6,12 @@ use App\Mail\AccountCreatedMail;
 use App\Models\Course;
 use App\Models\GuidanceSetting;
 use App\Models\User;
+use App\Support\AssessmentReportTemplate;
 use App\Support\CourseCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -32,8 +34,122 @@ class GuidanceSettingsController extends Controller
                 'columns' => (int) GuidanceSetting::valueOf('assessment_layout.'.$module.'.columns', '1'),
                 'spacing' => GuidanceSetting::valueOf('assessment_layout.'.$module.'.spacing', 'comfortable'),
             ]]),
+            'reportTemplatePreview' => AssessmentReportTemplate::dataUri(),
+            'reportTemplateUrl' => AssessmentReportTemplate::sourceUrl(),
         ]);
     }
+
+    public function uploadAssessmentReportTemplate(Request $request)
+    {
+        $data = $request->validate([
+            'report_template' => ['required', 'file', 'mimes:pdf,docx,png,jpg,jpeg', 'max:20480'],
+        ]);
+
+        $disk = Storage::disk('public');
+        $file = $data['report_template'];
+        $extension = strtolower($file->extension());
+        $storedPath = $file->storeAs('assessment-layout', 'report-template-'.Str::uuid().'.'.$extension, 'public');
+        abort_if(! $storedPath, 500, 'The report layout could not be saved.');
+
+        $newPaths = [$storedPath];
+        try {
+            $pdfStoredPath = null;
+            if ($extension === 'pdf') {
+                $this->assertSinglePagePdf($disk->path($storedPath));
+                $pdfStoredPath = $storedPath;
+            } elseif ($extension === 'docx') {
+                $renderedPdf = $this->convertWordTemplateToPdf($disk->path($storedPath));
+                $pdfStoredPath = 'assessment-layout/report-template-rendered-'.Str::uuid().'.pdf';
+                abort_unless($disk->put($pdfStoredPath, $renderedPdf), 500, 'The Word report layout could not be converted.');
+                $newPaths[] = $pdfStoredPath;
+            }
+
+            $oldSource = GuidanceSetting::valueOf('assessment_report.template_path');
+            $oldPdf = GuidanceSetting::valueOf('assessment_report.template_pdf_path');
+            \Illuminate\Support\Facades\DB::transaction(function () use ($storedPath, $pdfStoredPath): void {
+                GuidanceSetting::updateOrCreate(['key' => 'assessment_report.template_path'], ['value' => $storedPath]);
+                if ($pdfStoredPath) {
+                    GuidanceSetting::updateOrCreate(['key' => 'assessment_report.template_pdf_path'], ['value' => $pdfStoredPath]);
+                } else {
+                    GuidanceSetting::query()->whereKey('assessment_report.template_pdf_path')->delete();
+                }
+            });
+
+            foreach (array_unique(array_filter([$oldSource, $oldPdf])) as $oldPath) {
+                if (! in_array($oldPath, $newPaths, true)) {
+                    $disk->delete($oldPath);
+                }
+            }
+        } catch (\Throwable $exception) {
+            foreach ($newPaths as $newPath) {
+                $disk->delete($newPath);
+            }
+            throw $exception;
+        }
+
+        return redirect()->route('admin.settings.index', ['tab' => 'assessment-layout'])
+            ->with('success', 'Shared assessment report layout updated. Psychological, career, and personality printouts and batch PDFs will use it.');
+    }
+
+    private function assertSinglePagePdf(string $path): void
+    {
+        try {
+            $pdf = new \setasign\Fpdi\Fpdi;
+            abort_unless($pdf->setSourceFile($path) === 1, 422, 'Upload a one-page report layout.');
+            $page = $pdf->importPage(1);
+            $size = $pdf->getTemplateSize($page);
+            abort_unless($size['width'] > 0 && $size['height'] > 0, 422, 'The PDF layout page is invalid.');
+        } catch (\Throwable $exception) {
+            if ($exception instanceof \Symfony\Component\HttpKernel\Exception\HttpException) {
+                throw $exception;
+            }
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'report_template' => 'The PDF is invalid or uses unsupported encryption/compression. Upload a standard, unprotected, one-page PDF.',
+            ]);
+        }
+    }
+
+    private function convertWordTemplateToPdf(string $docxPath): string
+    {
+        $htmlPath = tempnam(sys_get_temp_dir(), 'assessment-template-');
+        if ($htmlPath === false) {
+            throw new \RuntimeException('Unable to create a temporary layout file.');
+        }
+        try {
+            $word = \PhpOffice\PhpWord\IOFactory::load($docxPath);
+            \PhpOffice\PhpWord\IOFactory::createWriter($word, 'HTML')->save($htmlPath);
+            $options = new \Dompdf\Options;
+            $options->set('isRemoteEnabled', false);
+            $options->set('isPhpEnabled', false);
+            $pdf = new \Dompdf\Dompdf($options);
+            $pdf->loadHtml((string) file_get_contents($htmlPath), 'UTF-8');
+            $pdf->setPaper('A4', 'portrait');
+            $pdf->render();
+            $bytes = $pdf->output();
+            $pdfPath = tempnam(sys_get_temp_dir(), 'assessment-template-pdf-');
+            if ($pdfPath === false || $bytes === '') {
+                throw new \RuntimeException('The Word layout could not be converted to PDF.');
+            }
+            file_put_contents($pdfPath, $bytes);
+            $this->assertSinglePagePdf($pdfPath);
+
+            return $bytes;
+        } catch (\Throwable $exception) {
+            if ($exception instanceof \Illuminate\Validation\ValidationException) {
+                throw $exception;
+            }
+
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'report_template' => 'The DOCX layout could not be read or converted. Upload a valid, unprotected Word document with a single A4 portrait page.',
+            ]);
+        } finally {
+            @unlink($htmlPath);
+            if (isset($pdfPath) && is_string($pdfPath)) {
+                @unlink($pdfPath);
+            }
+        }
+    }
+
 
     public function saveAssessmentLayouts(Request $request)
     {

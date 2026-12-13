@@ -282,6 +282,7 @@
             @if($appointment->status === 'Under review' && !$appointment->is_archived && !$appointment->archived_at)
                 @include('guidance.partials.counselor-evaluation')
                 <div class="d-none d-print-block">
+                    @if($appointment->administeredByName())<div class="mb-2"><strong>Administered By:</strong> {{ $appointment->administeredByName() }}</div>@endif
                     @if($appointment->interpretationText())<div class="mb-2"><strong>Interpretation:</strong> {{ $appointment->interpretationText() }}</div>@endif
                     <h4 class="h6 fw-bold">Counselor Remarks &amp; Recommendations:</h4>
                     <div style="white-space: pre-line;">{{ $appointment->remarks }}</div>
@@ -310,7 +311,13 @@
             @endif
 
             <div class="border rounded p-3 bg-light mb-3" style="min-height: 80px;">
-                @if($appointment->interpretationText() || filled($appointment->remarks) || filled($appointment->recommendations))
+                @if($appointment->administeredByName() || $appointment->interpretationText() || filled($appointment->remarks) || filled($appointment->recommendations))
+                    @if($appointment->administeredByName())
+                        <div class="mb-2"><strong>Administered By:</strong> {{ $appointment->administeredByName() }}</div>
+                    @endif
+                    @if($appointment->test_category === 'psychological')
+                        <div class="mb-2"><strong>Interpreted By:</strong> {{ \App\Models\GuidanceSetting::valueOf('counselor_name') ?: 'Licensed Guidance Counselor, PRC License / Guidance Office Seal' }}</div>
+                    @endif
                     @if($appointment->interpretationText())
                         <div class="mb-2"><strong>Interpretation:</strong> <span style="white-space: pre-line;">{{ $appointment->interpretationText() }}</span></div>
                     @endif

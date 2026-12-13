@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class GuidanceAppointment extends Model
 {
+    public const ADMINISTERED_BY_OPTIONS = [
+        'jenny_mae_pascua' => 'JENNY MAE P. PASCUA, RPm - Guidance Designate',
+        'regina_castillo' => 'REGINA R. CASTILLO, LPT, RGC - Guidance Designate',
+    ];
     public const STATUSES = ['Pending Payment', 'Receipt Uploaded', 'Approved', 'In-Progress', 'Terminated', 'Under review', 'Completed'];
     public const PSYCHOLOGICAL_INTERPRETATIONS = [
         'both_normal' => "If both normal: {name}'s scores across the tests are consistent and within normal or minimal range. This suggests adaptive coping mechanisms in managing stressors. (Fit for deployment)",
@@ -71,14 +75,25 @@ class GuidanceAppointment extends Model
     {
         return $this->reviewed_at !== null && $this->reviewed_by !== null
             && trim((string) $this->remarks) !== '' && trim((string) $this->recommendations) !== ''
-            && ($this->test_category !== 'psychological' || isset(self::PSYCHOLOGICAL_INTERPRETATIONS[$this->interpretation]));
+            && ($this->test_category !== 'psychological' || (isset(self::PSYCHOLOGICAL_INTERPRETATIONS[$this->interpretation])
+                && isset(self::ADMINISTERED_BY_OPTIONS[$this->administered_by])));
     }
 
     public function interpretationOptions(): array
     {
         $request = $this->serviceRequest;
+        $gender = strtolower(trim((string) ($request?->gender ?? $this->applicant?->gender ?? '')));
+        $honorific = match (strtoupper(trim((string) ($request?->honorific ?? '')))) {
+            'MR.' => 'Mr.',
+            'MS.' => 'Mrs.',
+            default => match ($gender) {
+                'male', 'm' => 'Mr.',
+                'female', 'f' => 'Mrs.',
+                default => '',
+            },
+        };
         $parts = array_filter([
-            trim((string) ($request?->honorific ?? '')),
+            $honorific,
             trim((string) ($request?->first_name ?? $this->applicant?->first_name ?? '')),
             trim((string) ($request?->middle_name ?? '')),
             trim((string) ($request?->last_name ?? $this->applicant?->last_name ?? '')),
@@ -91,6 +106,11 @@ class GuidanceAppointment extends Model
     public function interpretationText(): ?string
     {
         return $this->interpretationOptions()[$this->interpretation] ?? null;
+    }
+
+    public function administeredByName(): ?string
+    {
+        return self::ADMINISTERED_BY_OPTIONS[$this->administered_by] ?? null;
     }
     public function applicant(): BelongsTo
     {

@@ -156,6 +156,9 @@ class AdminGuidanceController extends Controller
             'interpretation' => $appointment->test_category === 'psychological'
                 ? ['nullable', 'string', Rule::in(array_keys(GuidanceAppointment::PSYCHOLOGICAL_INTERPRETATIONS))]
                 : 'nullable|string|max:40',
+            'administered_by' => $appointment->test_category === 'psychological'
+                ? ['nullable', 'string', Rule::in(array_keys(GuidanceAppointment::ADMINISTERED_BY_OPTIONS))]
+                : 'nullable|string|max:40',
             'recommendations' => 'nullable|string|max:500',
             'review_confirmed' => 'nullable|boolean',
             'action' => ['required', Rule::in(['save', 'move_to_review', 'archive', 'complete_and_archive'])],
@@ -175,12 +178,16 @@ class AdminGuidanceController extends Controller
                 \Illuminate\Support\Facades\Validator::make([
                     'remarks' => array_key_exists('remarks', $data) ? $data['remarks'] : $locked->remarks,
                     'interpretation' => array_key_exists('interpretation', $data) ? $data['interpretation'] : $locked->interpretation,
+                    'administered_by' => array_key_exists('administered_by', $data) ? $data['administered_by'] : $locked->administered_by,
                     'recommendations' => array_key_exists('recommendations', $data) ? $data['recommendations'] : $locked->recommendations,
                     'review_confirmed' => $request->input('review_confirmed'),
                 ], [
                     'remarks' => 'required|string|max:5000',
                     'interpretation' => $locked->test_category === 'psychological'
                         ? ['required', 'string', Rule::in(array_keys(GuidanceAppointment::PSYCHOLOGICAL_INTERPRETATIONS))]
+                        : 'nullable',
+                    'administered_by' => $locked->test_category === 'psychological'
+                        ? ['required', 'string', Rule::in(array_keys(GuidanceAppointment::ADMINISTERED_BY_OPTIONS))]
                         : 'nullable',
                     'recommendations' => 'required|string|max:500',
                     'review_confirmed' => 'accepted',
@@ -192,6 +199,7 @@ class AdminGuidanceController extends Controller
             $update = [
                 'remarks' => array_key_exists('remarks', $data) ? $data['remarks'] : $locked->remarks,
                 'interpretation' => array_key_exists('interpretation', $data) ? $data['interpretation'] : $locked->interpretation,
+                'administered_by' => array_key_exists('administered_by', $data) ? $data['administered_by'] : $locked->administered_by,
                 'recommendations' => array_key_exists('recommendations', $data) ? $data['recommendations'] : $locked->recommendations,
                 'reviewed_by' => $request->user()->id,
             ];

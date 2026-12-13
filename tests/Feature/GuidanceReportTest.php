@@ -200,7 +200,9 @@ class GuidanceReportTest extends TestCase
         $this->get(route('admin.guidance-appointments.show-results', $appointment))->assertOk()
             ->assertSee('III. Interpretation')
             ->assertSee('name="interpretation"', false)
-            ->assertSee("Ana Santos's scores across the tests are consistent and within normal or minimal range.");
+            ->assertSee('name="administered_by"', false)
+            ->assertSee('JENNY MAE P. PASCUA, RPm - Guidance Designate')
+            ->assertSee("Mrs. Ana Santos's scores across the tests are consistent and within normal or minimal range.");
 
         $this->postJson($evaluateUrl, [
             'action' => 'save', 'review_confirmed' => 1,
@@ -208,14 +210,15 @@ class GuidanceReportTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('interpretation');
 
         $this->postJson($evaluateUrl, [
-            'action' => 'save', 'review_confirmed' => 1, 'interpretation' => 'both_normal',
+            'action' => 'save', 'review_confirmed' => 1, 'interpretation' => 'both_normal', 'administered_by' => 'jenny_mae_pascua',
             'remarks' => 'Reviewed.', 'recommendations' => 'Fit for deployment',
         ])->assertOk();
 
         $appointment->refresh();
         $this->assertSame('both_normal', $appointment->interpretation);
+        $this->assertSame('jenny_mae_pascua', $appointment->administered_by);
         $this->assertTrue($appointment->evaluationIsComplete());
-        $this->assertStringContainsString("Ana Santos's scores", $appointment->interpretationText());
+        $this->assertStringContainsString("Mrs. Ana Santos's scores", $appointment->interpretationText());
         $this->assertSame($appointment->interpretationText(), app(PsychologicalReportService::class)->build($appointment)['interpretation']);
         $document = app(PsychologicalReportService::class)->build($appointment) + [
             'format' => 'pdf', 'autoPrint' => false, 'administeredBy' => 'Guidance Staff', 'administeredPosition' => 'Staff',
@@ -240,7 +243,7 @@ class GuidanceReportTest extends TestCase
                 $page = $this->get($resultsUrl)->assertOk()->assertSee($defaults[$category])
                     ->assertSee('name="remarks"', false)->assertSee('Save Remarks and Recommendation');
                 if ($category === 'psychological') {
-                    $page->assertSee('name="interpretation"', false)->assertSee("Ana Santos's scores");
+                    $page->assertSee('name="interpretation"', false)->assertSee('name="administered_by"', false)->assertSee("Mrs. Ana Santos's scores");
                 }
                 $review = $this->getJson(route($role.'.guidance-appointments.review', $appointment))->assertOk();
                 $this->assertStringContainsString(e($defaults[$category]), $review->json('html'));

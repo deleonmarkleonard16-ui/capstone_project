@@ -2,10 +2,12 @@
     function update(form) {
         const remarks = form.querySelector('[name="remarks"]');
         const interpretation = form.querySelector('[name="interpretation"]');
+        const administeredBy = form.querySelector('[name="administered_by"]');
         const recommendation = form.querySelector('[name="recommendations"]:checked');
         const confirmation = form.querySelector('[name="review_confirmed"]');
         const checks = {
             interpretation: `Interpretation: ${interpretation?.value ? 'selected' : 'required before finalizing'}.`,
+            administeredBy: `Administered by: ${administeredBy?.value ? 'selected' : 'required before finalizing'}.`,
             remarks: `Remarks: ${remarks?.value.trim() ? 'complete' : 'required before finalizing'}.`,
             recommendation: `Recommendation: ${recommendation ? 'selected' : 'required before finalizing'}.`,
             confirmation: `Review confirmation: ${confirmation?.checked ? 'confirmed' : 'pending'}.`,
@@ -33,9 +35,11 @@
         if (!finalizing && !confirmation?.checked) return;
         const remarks = form.querySelector('[name="remarks"]');
         const interpretation = form.querySelector('[name="interpretation"]');
+        const administeredBy = form.querySelector('[name="administered_by"]');
         const recommendation = form.querySelector('[name="recommendations"]:checked');
         let invalid;
         if (interpretation && !interpretation.value) invalid = interpretation;
+        else if (administeredBy && !administeredBy.value) invalid = administeredBy;
         else if (!remarks?.value.trim()) invalid = remarks;
         else if (!recommendation) invalid = form.querySelector('[name="recommendations"]');
         else if (!confirmation?.checked) invalid = confirmation;

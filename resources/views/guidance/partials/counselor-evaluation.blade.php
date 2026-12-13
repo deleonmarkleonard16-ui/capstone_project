@@ -15,6 +15,16 @@
             @endif
             @if($appointment->test_category === 'psychological')
             <div class="mb-3">
+                <label class="form-label fw-bold" for="eval-administered-by-{{ $appointment->getKey() }}">Administered By</label>
+                <select class="form-select @error('administered_by') is-invalid @enderror" id="eval-administered-by-{{ $appointment->getKey() }}" name="administered_by" data-administered-by>
+                    <option value="">Select who administered the test</option>
+                    @foreach(\App\Models\GuidanceAppointment::ADMINISTERED_BY_OPTIONS as $key => $option)
+                        <option value="{{ $key }}" @selected(old('administered_by', $appointment->administered_by) === $key)>{{ $option }}</option>
+                    @endforeach
+                </select>
+                @error('administered_by')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            <div class="mb-3">
                 <label class="form-label fw-bold" for="eval-interpretation-{{ $appointment->getKey() }}">III. Interpretation</label>
                 <select class="form-select @error('interpretation') is-invalid @enderror" id="eval-interpretation-{{ $appointment->getKey() }}" name="interpretation" data-psychological-interpretation>
                     <option value="">Select an interpretation</option>
@@ -69,7 +79,7 @@
             <div class="border rounded p-3 mb-3 bg-light">
                 <h4 class="h6">Evaluation checklist</h4>
                 <ul class="small mb-3" aria-live="polite">
-                    @if($appointment->test_category === 'psychological')<li data-evaluation-check="interpretation">Interpretation: select a result.</li>@endif
+                    @if($appointment->test_category === 'psychological')<li data-evaluation-check="interpretation">Interpretation: select a result.</li><li data-evaluation-check="administeredBy">Administered by: select a designate.</li>@endif
                     <li data-evaluation-check="remarks">Remarks: review the notes above.</li>
                     <li data-evaluation-check="recommendation">Recommendation: select a disposition.</li>
                     <li data-evaluation-check="confirmation">Review confirmation: pending.</li>

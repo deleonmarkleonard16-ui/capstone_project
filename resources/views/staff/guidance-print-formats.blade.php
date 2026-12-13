@@ -10,7 +10,7 @@
 </div>
 
 <div class="alert alert-info">
-    Add <code>&#123;&#123;report&#125;&#125;</code> to the HTML file where the assessment result should appear. The layout is used for PDF and browser print reports, including batch printing. HTML files must be under 512 KB and cannot contain scripts or external resources.
+    Add <code>{{ '{{report}}' }}</code> to the HTML file where the assessment result should appear. The layout is used for PDF and browser print reports, including batch printing. HTML files must be under 512 KB and cannot contain scripts or external resources.
 </div>
 
 @foreach(\App\Services\GuidancePrintTemplateService::CATEGORIES as $category => $label)

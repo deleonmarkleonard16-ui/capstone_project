@@ -61,9 +61,7 @@ class DocumentExportService
         }
 
         $backgroundPath = AssessmentReportTemplate::pdfPath();
-        $headerPath = AssessmentReportTemplate::partPath('header');
-        $footerPath = AssessmentReportTemplate::partPath('footer');
-        if (! $backgroundPath && ! $headerPath && ! $footerPath) {
+        if (! $backgroundPath) {
             return $reportPdf;
         }
 
@@ -75,27 +73,17 @@ class DocumentExportService
         try {
             file_put_contents($reportPath, $reportPdf);
             $pdf = new Fpdi;
-            $backgroundPage = null;
-            if ($backgroundPath) {
-                $pdf->setSourceFile($backgroundPath);
-                $backgroundPage = $pdf->importPage(1);
-            }
+            $pdf->setSourceFile($backgroundPath);
+            $backgroundPage = $pdf->importPage(1);
             $reportPages = $pdf->setSourceFile($reportPath);
             $width = 210;
             $height = 297;
 
             for ($pageNumber = 1; $pageNumber <= $reportPages; $pageNumber++) {
                 $pdf->AddPage('P', [$width, $height]);
-                if ($backgroundPage !== null) $pdf->useTemplate($backgroundPage, 0, 0, $width, $height);
+                $pdf->useTemplate($backgroundPage, 0, 0, $width, $height);
                 $reportPage = $pdf->importPage($pageNumber);
                 $pdf->useTemplate($reportPage, 0, 0, $width, $height);
-                foreach ([[$headerPath, 0], [$footerPath, 1]] as [$imagePath, $isFooter]) {
-                    if (! $imagePath) continue;
-                    $dimensions = @getimagesize($imagePath);
-                    if (! $dimensions || $dimensions[0] < 1) continue;
-                    $imageHeight = min(70, $width * $dimensions[1] / $dimensions[0]);
-                    $pdf->Image($imagePath, 0, $isFooter ? $height - $imageHeight : 0, $width, $imageHeight);
-                }
             }
 
             return $pdf->Output('S');

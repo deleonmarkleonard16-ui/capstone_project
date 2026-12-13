@@ -36,8 +36,6 @@ class GuidanceSettingsController extends Controller
             ]]),
             'reportTemplatePreview' => AssessmentReportTemplate::dataUri(),
             'reportTemplateUrl' => AssessmentReportTemplate::sourceUrl(),
-            'reportHeaderPreview' => AssessmentReportTemplate::partDataUri('header'),
-            'reportFooterPreview' => AssessmentReportTemplate::partDataUri('footer'),
         ]);
     }
 
@@ -91,29 +89,6 @@ class GuidanceSettingsController extends Controller
 
         return redirect()->route('admin.settings.index', ['tab' => 'assessment-layout'])
             ->with('success', 'Shared assessment report layout updated. Psychological, career, and personality printouts and batch PDFs will use it.');
-    }
-
-    public function uploadAssessmentReportPart(Request $request, string $part)
-    {
-        abort_unless(in_array($part, ['header', 'footer'], true), 404);
-        $field = $part.'_template';
-        $data = $request->validate([$field => ['required', 'file', 'mimes:png,jpg,jpeg', 'max:20480']]);
-        $disk = Storage::disk('public');
-        $file = $data[$field];
-        $path = $file->storeAs('assessment-layout', 'report-'.$part.'-'.Str::uuid().'.'.$file->extension(), 'public');
-        abort_if(! $path, 500, 'The report '.$part.' could not be saved.');
-        $key = 'assessment_report.'.$part.'_path';
-        $oldPath = GuidanceSetting::valueOf($key);
-        try {
-            GuidanceSetting::updateOrCreate(['key' => $key], ['value' => $path]);
-        } catch (\Throwable $exception) {
-            $disk->delete($path);
-            throw $exception;
-        }
-        if ($oldPath && $oldPath !== $path) $disk->delete($oldPath);
-
-        return redirect()->route('admin.settings.index', ['tab' => 'assessment-layout'])
-            ->with('success', 'Shared assessment report '.$part.' updated.');
     }
 
     private function assertSinglePagePdf(string $path): void

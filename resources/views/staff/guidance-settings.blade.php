@@ -211,15 +211,12 @@
         @if($errors->has('report_template'))
             <div class="alert alert-danger" role="alert">{{ $errors->first('report_template') }}</div>
         @endif
-        @foreach(['header_template', 'footer_template'] as $partField)
-            @if($errors->has($partField))<div class="alert alert-danger" role="alert">{{ $errors->first($partField) }}</div>@endif
-        @endforeach
         <section class="border rounded-3 p-3 mb-4" aria-labelledby="report-template-heading">
             <div class="row g-3 align-items-center">
                 <div class="col-lg-7">
                     <h3 class="h6 fw-bold mb-1" id="report-template-heading">Printed Assessment Report Layout</h3>
                     <p class="small text-muted mb-2">Upload one A4 portrait report layout. It is shared by psychological, career, and personality printouts, PDF exports, and batch PDFs.</p>
-                    <p class="small text-muted mb-3">Accepted files: PDF, DOCX, PNG, or JPG (up to 20 MB). Use a single A4 portrait page. DOCX files are converted to PDF when uploaded. The current full-page layout stays active until a replacement is saved.</p>
+                    <p class="small text-muted mb-3">Accepted files: PDF, DOCX, PNG, or JPG (up to 20 MB). Use a single A4 portrait page. DOCX files are converted to PDF when uploaded. The current layout stays active until a replacement is saved.</p>
                     <form method="POST" action="{{ route('admin.settings.assessment-layout.template') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-end">
                         @csrf
                         <div>
@@ -239,23 +236,6 @@
                         <div class="small text-muted">No report background is available.</div>
                     @endif
                 </div>
-            </div>
-            <hr>
-            <h3 class="h6 fw-bold">Separate Header and Footer</h3>
-            <p class="small text-muted">Upload transparent PNG or JPG strips (up to 20 MB) to use independently. These appear on every page of the psychological, career, and personality printouts and PDF exports. The full-page layout above remains available.</p>
-            <div class="row g-3">
-                @foreach(['header' => ['Header', $reportHeaderPreview], 'footer' => ['Footer', $reportFooterPreview]] as $part => [$partLabel, $partPreview])
-                    <div class="col-md-6">
-                        <div class="border rounded-3 p-3 h-100">
-                            <div class="text-center mb-2"><img src="{{ $partPreview }}" alt="Current report {{ strtolower($partLabel) }}" style="max-width:100%;max-height:90px;object-fit:contain"></div>
-                            <form method="POST" action="{{ route('admin.settings.assessment-layout.template-part', ['part' => $part]) }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-end">
-                                @csrf
-                                <div class="flex-grow-1"><label class="form-label small fw-semibold" for="report-{{ $part }}">New {{ strtolower($partLabel) }}</label><input class="form-control form-control-sm" id="report-{{ $part }}" name="{{ $part }}_template" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" required></div>
-                                <button class="btn btn-outline-primary btn-sm" type="submit">Upload {{ strtolower($partLabel) }}</button>
-                            </form>
-                        </div>
-                    </div>
-                @endforeach
             </div>
         </section>
         <form method="POST" action="{{ route('admin.settings.assessment-layout.save') }}">

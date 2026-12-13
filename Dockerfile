@@ -31,6 +31,9 @@ ENV LOG_CHANNEL=stderr
 # Copy existing application directory
 COPY . /var/www
 
+# Match the 20 MB report-template upload limit, including multipart overhead.
+COPY uploads.ini /usr/local/etc/php/conf.d/uploads.ini
+
 # Install composer dependencies
 RUN composer install --no-dev --optimize-autoloader
 

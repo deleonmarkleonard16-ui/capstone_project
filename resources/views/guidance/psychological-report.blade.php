@@ -18,7 +18,7 @@
             @endforeach
         </nav>
     @endif
-    <article class="assessment-report print-layout-{{ $printLayout ?? 'standard' }}">
+    <article class="assessment-report">
         <header class="letterhead">
             <div class="letterhead-copy">
                 <span class="republic">Republic of the Philippines</span>

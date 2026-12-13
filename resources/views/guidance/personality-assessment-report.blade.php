@@ -18,7 +18,7 @@
             @endforeach
         </nav>
     @endif
-    <article class="assessment-report career-report print-layout-{{ $printLayout ?? 'standard' }}">
+    <article class="assessment-report career-report">
         <div class="office-heading"><h2>OFFICE OF ADMISSION AND GUIDANCE SERVICES</h2><h3>PERSONALITY ASSESSMENT</h3></div>
         <table class="profile" aria-label="Student profile">
             @foreach(array_chunk($fields, 2, true) as $pair)<tr>@foreach($pair as $label => $value)<td><strong>{{ $label }}:</strong> <span class="field">{{ $value }}</span></td>@endforeach</tr>@endforeach

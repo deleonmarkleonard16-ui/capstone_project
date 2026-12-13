@@ -54,18 +54,6 @@ footer p { margin: 2px 0 0; }
 .result-detail-table th, .result-detail-table td { border: 1px solid #999; padding: 4px; overflow-wrap: break-word; }
 .result-detail-table th { background: #e8edf5; text-align: left; }
 .raw-item-choices th:first-child { width: 18%; }
-.assessment-report.print-layout-compact { font-size: 9px; line-height: 1.12; }
-.print-layout-compact .profile td { padding: 2px 4px 2px 0; }
-.print-layout-compact .matrix th, .print-layout-compact .matrix td { padding: 2px; }
-.print-layout-compact h3 { margin-top: 2mm; margin-bottom: .5mm; }
-.print-layout-compact .signatures { margin-top: 3px; }
-.assessment-report.print-layout-large_print { font-size: 12px; line-height: 1.5; }
-.print-layout-large_print .office-heading h2 { font-size: 11px; }
-.print-layout-large_print .office-heading h3 { font-size: 16px; }
-.print-layout-large_print h3 { font-size: 11px; }
-.print-layout-large_print .profile td { padding: 5px 6px 5px 0; }
-.print-layout-large_print .matrix th, .print-layout-large_print .matrix td { padding: 5px 4px; }
-.print-layout-large_print .description, .print-layout-large_print .career-matrix .career-description, .print-layout-large_print .career-matrix .career-interpretation { font-size: 9px; }
 @media print {
     .no-print { display: none !important; }
     body { margin: 0; }

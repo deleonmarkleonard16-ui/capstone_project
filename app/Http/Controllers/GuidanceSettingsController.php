@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Mail\AccountCreatedMail;
 use App\Models\Course;
-use App\Models\GuidanceSetting;
 use App\Models\User;
 use App\Support\CourseCatalog;
 use Illuminate\Http\Request;
@@ -28,26 +27,7 @@ class GuidanceSettingsController extends Controller
             'courses' => Course::orderBy('code')->get(),
             'users' => User::whereHas('roleLookup', fn ($query) => $query->whereIn('slug', ['admin', 'staff']))
                 ->with('roleLookup')->orderBy('name')->get(),
-            'printLayouts' => collect(['psychological', 'career', 'personality'])
-                ->mapWithKeys(fn (string $test) => [$test => GuidanceSetting::valueOf($test.'_print_layout', 'standard')]),
         ]);
-    }
-
-    public function printFormats(Request $request)
-    {
-        $data = $request->validate([
-            'formats' => ['required', 'array:psychological,career,personality'],
-            'formats.psychological' => ['required', Rule::in(['standard', 'compact', 'large_print'])],
-            'formats.career' => ['required', Rule::in(['standard', 'compact', 'large_print'])],
-            'formats.personality' => ['required', Rule::in(['standard', 'compact', 'large_print'])],
-        ]);
-
-        foreach ($data['formats'] as $test => $layout) {
-            GuidanceSetting::updateOrCreate(['key' => $test.'_print_layout'], ['value' => $layout]);
-        }
-
-        return redirect()->route(auth()->user()->role.'.settings.index', ['tab' => 'print-formats'])
-            ->with('success', 'Guidance Testing print formats updated.');
     }
 
     public function course(Request $request, ?Course $course = null)

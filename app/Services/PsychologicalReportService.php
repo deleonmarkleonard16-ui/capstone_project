@@ -52,7 +52,6 @@ class PsychologicalReportService
 
         return [
             'view' => 'guidance.psychological-report', 'orientation' => 'portrait',
-            'printLayout' => in_array($layout = GuidanceSetting::valueOf('psychological_print_layout', 'standard'), ['compact', 'large_print'], true) ? $layout : 'standard',
             'appointment' => $appointment,
             'title' => 'Psychological Assessment Report',
             'brand' => [

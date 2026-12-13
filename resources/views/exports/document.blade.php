@@ -36,8 +36,16 @@
         @endif
         .certificate { box-sizing: border-box; width: 100%; min-height: 272mm; padding: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 12px; line-height: 1.65; page-break-inside: avoid; position: relative; }
         .certificate + .certificate { page-break-before: always; }
-        .certificate-brand { width: 100%; margin: 0 0 6mm; }
-        .certificate-brand img { display: block; width: 100%; height: auto; }
+        .certificate-brand { width: 100%; height: 36mm; background: #f2d83d; border-bottom: 2px solid #c2a900; }
+        .certificate-brand table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+        .certificate-brand td { border: 0; padding: 2mm; text-align: center; vertical-align: middle; }
+        .certificate-brand .seal-cell, .certificate-brand .bagong-cell { width: 18%; }
+        .certificate-brand .seal-cell img { width: 25mm; height: auto; max-height: 25mm; }
+        .certificate-brand .bagong-cell img { width: 24mm; height: auto; max-height: 24mm; }
+        .certificate-brand .university-title { display: block; width: 77mm; height: auto; max-height: 10mm; margin: 1mm auto; }
+        .certificate-brand .university-name { color: #17305f; font-size: 19px; margin: 1mm 0; }
+        .certificate-brand .republic, .certificate-brand .address, .certificate-brand .contacts { display: block; font-size: 7px; line-height: 1.2; }
+        .certificate-brand .campus { display: block; font-size: 9px; font-weight: bold; }
         .certificate-title { text-align: center; letter-spacing: .15em; font-size: 17px; margin: 8mm 0; padding-bottom: 3mm; border-bottom: 1px dashed #777; color: #111; }
         .certificate-body { width: 88%; margin: 0 auto; text-align: justify; }
         .certificate-body p { margin: 0 0 5mm; }
@@ -83,7 +91,19 @@
     @endif
     @foreach($certificates as $certificate)
         <article class="certificate">
-            <header class="certificate-brand"><img src="{{ $certificateBrand['letterheadHeader'] }}" alt="Pangasinan State University letterhead"></header>
+            <header class="certificate-brand">
+                <table><tr>
+                    <td class="seal-cell">@if($certificateBrand['seal'])<img src="{{ $certificateBrand['seal'] }}" alt="PSU seal">@endif</td>
+                    <td>
+                        <span class="republic">Republic of the Philippines</span>
+                        @if($certificateBrand['universityTitle'])<img class="university-title" src="{{ $certificateBrand['universityTitle'] }}" alt="Pangasinan State University">@else<h1 class="university-name">Pangasinan State University</h1>@endif
+                        <span class="campus">{{ $certificateBrand['campus'] }}</span>
+                        <span class="address">{{ $certificateBrand['address'] }}</span>
+                        <span class="contacts">Website: {{ $certificateBrand['website'] }} · Telephone: {{ $certificateBrand['telephone'] }} · Telefax: {{ $certificateBrand['telefax'] }}</span>
+                    </td>
+                    <td class="bagong-cell">@if($certificateBrand['bagongPilipinas'])<img src="{{ $certificateBrand['bagongPilipinas'] }}" alt="Bagong Pilipinas">@endif</td>
+                </tr></table>
+            </header>
             <h2 class="certificate-title">{{ $title }}</h2>
             <div class="certificate-body">
                 <p class="certificate-statement">This is to certify that <strong>{{ $certificate['name'] }}</strong> {{ $certificate['statement'] }}</p>

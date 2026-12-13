@@ -29,15 +29,13 @@ class GuidanceSettingsController extends Controller
             'courses' => Course::orderBy('code')->get(),
             'users' => User::whereHas('roleLookup', fn ($query) => $query->whereIn('slug', ['admin', 'staff']))
                 ->with('roleLookup')->orderBy('name')->get(),
-        ]);
-    }
-
-    public function printFormats()
-    {
-        return view('staff.guidance-print-formats', [
-            'printTemplates' => collect(\App\Services\GuidancePrintTemplateService::CATEGORIES)->mapWithKeys(fn ($label, $category) => [
-                $category => GuidanceSetting::valueOf('guidance_print_template_'.$category),
-            ]),
+            // The original settings tabs do not depend on the optional uploaded
+            // print formats or query the settings table to render.
+            'printTemplates' => $request->user()?->role === 'admin' && $request->query('tab') === 'print-formats'
+                ? collect(\App\Services\GuidancePrintTemplateService::CATEGORIES)->mapWithKeys(fn ($label, $category) => [
+                    $category => GuidanceSetting::valueOf('guidance_print_template_'.$category),
+                ])
+                : collect(),
         ]);
     }
 

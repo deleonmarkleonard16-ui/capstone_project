@@ -1,6 +1,9 @@
 @page { size: A4 portrait; margin: 50mm 13mm 30mm; }
 body { font-family: 'DejaVu Sans', Arial, sans-serif; color: #111; font-size: 10px; line-height: 1.25; margin: 0; }
 .assessment-letterhead { position: fixed; top: -50mm; left: -13mm; width: 210mm; height: 297mm; z-index: -1000; }
+.assessment-letterhead-part { position: fixed; left: -13mm; width: 210mm; height: auto; z-index: -999; }
+.assessment-letterhead-header { top: -50mm; }
+.assessment-letterhead-footer { bottom: -30mm; }
 .assessment-report { width: 100%; max-width: 184mm; margin: 0 auto; }
 .letterhead { display: none; }
 .letterhead-copy { display: table-cell; width: 86%; text-align: center; vertical-align: middle; }

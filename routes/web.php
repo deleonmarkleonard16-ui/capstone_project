@@ -312,6 +312,7 @@ Route::middleware(['auth', PreventBackHistory::class, 'role:admin'])->prefix('ad
     Route::get('/system-settings', [$settings, 'index'])->name('settings.index');
     Route::post('/system-settings/assessment-layout', [$settings, 'saveAssessmentLayouts'])->name('settings.assessment-layout.save');
     Route::post('/system-settings/assessment-layout/report-template', [$settings, 'uploadAssessmentReportTemplate'])->name('settings.assessment-layout.template');
+    Route::post('/system-settings/assessment-layout/report-template/{part}', [$settings, 'uploadAssessmentReportPart'])->whereIn('part', ['header', 'footer'])->name('settings.assessment-layout.template-part');
     Route::post('/system-settings/courses/{course?}', [$settings, 'course'])->name('settings.course');
     Route::post('/system-settings/courses/{course}/toggle', [$settings, 'toggleCourse'])->name('settings.course.toggle');
     Route::post('/system-settings/users/{user?}', [$settings, 'user'])->name('settings.user');

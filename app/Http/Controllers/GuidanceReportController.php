@@ -47,9 +47,6 @@ class GuidanceReportController extends Controller
             }
             $document['format'] = $format;
             $document['autoPrint'] = $format === 'html' && $request->boolean('auto_print');
-            if (in_array($format, ['html', 'pdf'], true)) {
-                $document = app(\App\Services\GuidancePrintTemplateService::class)->apply($document, $isPersonality ? 'personality' : 'psychological');
-            }
             $bytes = app(DocumentExportService::class)->render($document, $format);
             $headers = ['Content-Type' => match ($format) {
                 'pdf' => 'application/pdf',

@@ -31,9 +31,6 @@ class CareerReportController extends Controller
             }
             $document['format'] = $format;
             $document['autoPrint'] = $format === 'html' && $request->boolean('auto_print');
-            if (in_array($format, ['html', 'pdf'], true)) {
-                $document = app(\App\Services\GuidancePrintTemplateService::class)->apply($document, 'career');
-            }
             $bytes = app(DocumentExportService::class)->render($document, $format);
             $contentType = match ($format) {
                 'pdf' => 'application/pdf',

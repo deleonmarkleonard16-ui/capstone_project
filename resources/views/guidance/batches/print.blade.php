@@ -13,7 +13,7 @@
     @include('guidance.partials.assessment-letterhead')
     @foreach($reports as $report)
         <section class="batch-report">
-            @if(isset($report['customHtml'])){!! $report['customHtml'] !!}@else @include($report['view'], $report) @endif
+            @include($report['view'], $report)
         </section>
     @endforeach
 </body>

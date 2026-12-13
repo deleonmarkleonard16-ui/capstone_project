@@ -15,7 +15,6 @@ class DocumentExportService
     public function render(array $document, string $format): string
     {
         try {
-            if ($format === 'html' && isset($document['customHtml'])) return $document['customHtml'];
             return match ($format) {
                 'pdf' => $this->pdf($document),
                 'docx' => $this->docx($document),
@@ -37,7 +36,7 @@ class DocumentExportService
         $options->set('isPhpEnabled', false);
         $options->set('defaultFont', 'DejaVu Sans');
         $pdf = new Dompdf($options);
-        $pdf->loadHtml($document['customHtml'] ?? view($document['view'] ?? 'exports.document', $document)->render(), 'UTF-8');
+        $pdf->loadHtml(view($document['view'] ?? 'exports.document', $document)->render(), 'UTF-8');
         $pdf->setPaper($document['paperSize'] ?? 'A4', $document['orientation']);
         $pdf->render();
         $bytes = $pdf->output();

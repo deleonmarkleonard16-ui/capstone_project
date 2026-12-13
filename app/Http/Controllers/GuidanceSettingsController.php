@@ -4,13 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Mail\AccountCreatedMail;
 use App\Models\Course;
-use App\Models\GuidanceSetting;
 use App\Models\User;
 use App\Support\CourseCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -29,43 +27,7 @@ class GuidanceSettingsController extends Controller
             'courses' => Course::orderBy('code')->get(),
             'users' => User::whereHas('roleLookup', fn ($query) => $query->whereIn('slug', ['admin', 'staff']))
                 ->with('roleLookup')->orderBy('name')->get(),
-            'printTemplates' => collect(\App\Services\GuidancePrintTemplateService::CATEGORIES)->mapWithKeys(fn ($label, $category) => [
-                $category => GuidanceSetting::valueOf('guidance_print_template_'.$category),
-            ]),
         ]);
-    }
-
-    public function printTemplate(Request $request, string $category)
-    {
-        abort_unless($request->user()?->role === 'admin', 403);
-        abort_unless(array_key_exists($category, \App\Services\GuidancePrintTemplateService::CATEGORIES), 404);
-        $data = $request->validate([
-            'template' => ['nullable', 'file', 'mimes:html,htm', 'max:512'],
-            'remove_template' => ['nullable', 'boolean'],
-        ]);
-        $key = 'guidance_print_template_'.$category;
-        $oldPath = GuidanceSetting::valueOf($key);
-
-        if ($request->boolean('remove_template')) {
-            if ($oldPath) Storage::disk('local')->delete($oldPath);
-            GuidanceSetting::updateOrCreate(['key' => $key], ['value' => '']);
-            return back()->with('success', 'The default '.$category.' report format is now active.');
-        }
-
-        if (! $request->hasFile('template')) return back()->with('error', 'Choose an HTML template to upload.');
-        $contents = file_get_contents($request->file('template')->getRealPath());
-        if (! is_string($contents) || ! str_contains($contents, '{{report}}')) {
-            return back()->withErrors(['template' => 'The HTML file must include the {{report}} placeholder where the assessment result should appear.']);
-        }
-        if (preg_match('/<\s*(script|iframe|object|embed|link|base|meta)\b|\bon[a-z]+\s*=|javascript\s*:|@import|url\s*\(/i', $contents)) {
-            return back()->withErrors(['template' => 'Scripts, embedded content, external resources, event handlers, and JavaScript URLs are not allowed in print templates.']);
-        }
-
-        $path = $request->file('template')->store('guidance/print-templates', 'local');
-        GuidanceSetting::updateOrCreate(['key' => $key], ['value' => $path]);
-        if ($oldPath && $oldPath !== $path) Storage::disk('local')->delete($oldPath);
-
-        return back()->with('success', ucfirst($category).' report print format updated.');
     }
 
     public function course(Request $request, ?Course $course = null)

@@ -43,7 +43,7 @@ class GuidanceBatchPrintController extends Controller
             if (!$rows->contains(fn ($row) => $row['selected'] !== null)) {
                 continue;
             }
-            $report = array_merge($document, [
+            $reports[] = array_merge($document, [
                 'embedded' => true,
                 'format' => 'pdf',
                 'autoPrint' => false,
@@ -52,7 +52,6 @@ class GuidanceBatchPrintController extends Controller
                     ?? str($request->user()->role)->headline()->toString(),
                 'counselor' => 'Noemi C. Carlos, RGC',
             ]);
-            $reports[] = app(\App\Services\GuidancePrintTemplateService::class)->apply($report, $category);
         }
 
         if ($reports === []) {

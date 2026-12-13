@@ -310,7 +310,6 @@ Route::middleware(['auth', PreventBackHistory::class, 'role:admin'])->prefix('ad
     });
     $settings = \App\Http\Controllers\GuidanceSettingsController::class;
     Route::get('/system-settings', [$settings, 'index'])->name('settings.index');
-    Route::post('/system-settings/print-templates/{category}', [$settings, 'printTemplate'])->whereIn('category', ['psychological', 'career', 'personality'])->middleware('role:admin')->name('settings.print-template');
     Route::post('/system-settings/courses/{course?}', [$settings, 'course'])->name('settings.course');
     Route::post('/system-settings/courses/{course}/toggle', [$settings, 'toggleCourse'])->name('settings.course.toggle');
     Route::post('/system-settings/users/{user?}', [$settings, 'user'])->name('settings.user');

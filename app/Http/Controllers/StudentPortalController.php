@@ -35,7 +35,7 @@ class StudentPortalController extends Controller
                 'year_graduated' => 'required_if:student_status,Alumni|nullable|digits:4|integer',
                 'course' => \App\Support\CourseCatalog::rule(),
                 'purpose' => 'exclude_if:service,testing|required_without:reason|nullable|string|max:2000',
-                'reason' => ['required_if:service,testing', 'required_without:purpose', 'nullable', Rule::in(['OJT', 'INTERNSHIP', 'PNP APPLICATION', 'PRACTICE TEACHING', 'FIELD STUDY', 'EMPLOYMENT', 'TRANSFER ENROLLMENT', 'Others'])],
+                'reason' => ['required_if:service,testing', 'required_without:purpose', 'nullable', Rule::in(['OJT', 'FIELD STUDY', 'Others'])],
                 'other_reason' => 'exclude_unless:reason,Others|required|string|max:2000',
                 'tests' => 'exclude_unless:service,testing|required|array|min:1|max:3',
                 'tests.*' => ['required', 'distinct', Rule::in(['psychological', 'personality', 'career'])],

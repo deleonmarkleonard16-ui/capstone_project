@@ -149,7 +149,7 @@
                     <label for="reason">Reason for request</label>
                     <select id="reason" name="reason">
                         <option value="">Select a reason</option>
-                        @foreach(['OJT'=>'OJT','INTERNSHIP'=>'Internship','PNP APPLICATION'=>'PNP Application','PRACTICE TEACHING'=>'Practice Teaching','FIELD STUDY'=>'Field Study','EMPLOYMENT'=>'Employment','TRANSFER ENROLLMENT'=>'Transfer Enrollment','Others'=>'Others'] as $value=>$label)
+                        @foreach(['OJT'=>'OJT','FIELD STUDY'=>'Field Study','Others'=>'Others'] as $value=>$label)
                             <option value="{{ $value }}" @selected(old('reason') === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
@@ -421,7 +421,7 @@ if (reviewButton && form && review) {
         } else {
             summary('Number of Copies', data.get('copies'));
         }
-        summary('Reason for Request', data.get('reason') === 'Others' ? data.get('other_reason') : (document.getElementById('reason')?.selectedOptions[0]?.text || data.get('reason')), true);
+        summary('Reason for Request', data.get('reason') === 'Others' ? data.get('other_reason') : (data.get('reason') === 'FIELD STUDY' ? 'Field Study' : data.get('reason')), true);
         
         review.removeAttribute('hidden');
         if (!review.open) review.showModal();

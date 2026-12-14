@@ -23,7 +23,7 @@
         <table class="profile" aria-label="Student profile">
             <tr><td><strong>Name:</strong> <span class="field">{{ $fields['Name'] }}</span></td><td><strong>Test Administered:</strong> <span class="field">{{ $fields['Test Administered'] }}</span></td></tr>
             <tr><td><strong>Sex:</strong> <span class="field">{{ $fields['Sex'] }}</span></td><td><strong>Date of Examination:</strong> <span class="field">{{ $fields['Date of Examination'] }}</span></td></tr>
-            <tr><td><strong>Course Yr. and Section:</strong> <span class="field">{{ $fields['Course Yr. and Section'] }}</span></td><td><strong>Purpose:</strong> <span class="field">{{ $fields['Purpose'] }}</span></td></tr>
+            <tr><td><strong>Course Yr. and Section:</strong><br><span class="field">{{ $fields['Course Yr. and Section'] }}</span></td><td><strong>Purpose:</strong> <span class="field">{{ $fields['Purpose'] }}</span></td></tr>
         </table>
         <section class="personality-summary">
             <h3>I. Summary of Personality Profile</h3>

@@ -5,7 +5,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }}</title>
-    <style>@include('guidance.partials.psychological-report-css')</style>
+    <style>@include('guidance.partials.psychological-report-css')
+        @page { margin-bottom: 18mm; }
+    </style>
 </head>
 <body>
     @include('guidance.partials.assessment-letterhead')

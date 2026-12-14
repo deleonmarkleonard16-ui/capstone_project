@@ -93,7 +93,6 @@ class PsychologicalReportDocxWriter
             $reviewed->addText(mb_strtoupper($document['counselor'] ?: '____________________________', 'UTF-8'), ['underline' => 'single'], ['alignment' => 'center', 'spaceBefore' => 360]);
             $reviewed->addText('Guidance Counselor', [], ['alignment' => 'center']);
         }
-        $section->addTextBreak(5);
         $section->addText('*NOT VALID WITHOUT UNIVERSITY SEAL', ['bold' => true, 'size' => 8], ['spaceBefore' => 100]);
         $section->addText('O.R. #: '.$document['orNumber'], ['size' => 8], ['spaceAfter' => 0]);
         $section->addText('Date: '.$document['orDate'], ['size' => 8], ['spaceAfter' => 0]);

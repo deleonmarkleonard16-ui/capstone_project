@@ -154,7 +154,7 @@ class AdminGuidanceController extends Controller
         $data = $request->validate([
             'remarks' => 'nullable|string|max:5000',
             'interpretation' => $appointment->test_category === 'psychological'
-                ? ['nullable', 'string', Rule::in(array_keys(GuidanceAppointment::PSYCHOLOGICAL_INTERPRETATIONS))]
+                ? 'nullable|string|max:5000'
                 : 'nullable|string|max:40',
             'administered_by' => ['nullable', 'string', Rule::in(array_keys(GuidanceAppointment::ADMINISTERED_BY_OPTIONS))],
             'recommendations' => 'nullable|string|max:500',
@@ -182,7 +182,7 @@ class AdminGuidanceController extends Controller
                 ], [
                     'remarks' => 'required|string|max:5000',
                     'interpretation' => $locked->test_category === 'psychological'
-                        ? ['required', 'string', Rule::in(array_keys(GuidanceAppointment::PSYCHOLOGICAL_INTERPRETATIONS))]
+                        ? 'required|string|max:5000'
                         : 'nullable',
                     'administered_by' => ['required', 'string', Rule::in(array_keys(GuidanceAppointment::ADMINISTERED_BY_OPTIONS))],
                     'recommendations' => 'required|string|max:500',

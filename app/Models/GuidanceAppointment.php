@@ -77,7 +77,7 @@ class GuidanceAppointment extends Model
         return $this->reviewed_at !== null && $this->reviewed_by !== null
             && trim((string) $this->remarks) !== '' && trim((string) $this->recommendations) !== ''
             && isset(self::ADMINISTERED_BY_OPTIONS[$this->administered_by])
-            && ($this->test_category !== 'psychological' || isset(self::PSYCHOLOGICAL_INTERPRETATIONS[$this->interpretation]));
+            && ($this->test_category !== 'psychological' || trim((string) $this->interpretationText()) !== '');
     }
 
     public function interpretationOptions(): array
@@ -112,7 +112,9 @@ class GuidanceAppointment extends Model
 
     public function interpretationText(): ?string
     {
-        return $this->interpretationOptions()[$this->interpretation] ?? null;
+        if (! is_string($this->interpretation) || trim($this->interpretation) === '') return null;
+
+        return $this->interpretationOptions()[$this->interpretation] ?? $this->interpretation;
     }
 
     public function administeredByName(): ?string

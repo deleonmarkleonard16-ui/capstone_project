@@ -2,7 +2,7 @@
     <section class="col-12 no-print" aria-label="Counselor evaluation">
         <hr>
         <h3 class="h5 text-warning"><i class="bi bi-clipboard2-check me-2"></i>Counselor Evaluation</h3>
-        <p class="text-muted small">Review the student's results above, select the interpretation, fill in your remarks and recommendation, then choose an action.</p>
+        <p class="text-muted small">Review the student's results above, edit the interpretation and remarks, choose a recommendation, then select an action.</p>
         <form method="post"
               data-evaluation-form
               action="{{ route(auth()->user()->role.'.guidance-appointments.evaluate', $appointment) }}"
@@ -12,6 +12,18 @@
                 <div class="alert alert-danger" role="alert"><ul class="mb-0">
                     @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
                 </ul></div>
+            @endif
+            @if($appointment->test_category === 'psychological')
+            <div class="mb-3">
+                <label class="form-label fw-bold" for="eval-interpretation-{{ $appointment->getKey() }}">III. Interpretation</label>
+                @php
+                    $savedInterpretation = $appointment->interpretationText() ?? $appointment->interpretation;
+                    $oldInterpretation = old('interpretation', $savedInterpretation);
+                    $interpretationValue = $appointment->interpretationOptions()[$oldInterpretation] ?? $oldInterpretation;
+                @endphp
+                <textarea class="form-control @error('interpretation') is-invalid @enderror" id="eval-interpretation-{{ $appointment->getKey() }}" name="interpretation" rows="4" maxlength="5000" data-psychological-interpretation placeholder="Enter or edit the interpretation">{{ $interpretationValue }}</textarea>
+                @error('interpretation')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
             @endif
             <div class="mb-3">
                 <label class="form-label fw-bold" for="eval-administered-by-{{ $appointment->getKey() }}">Administered By</label>
@@ -23,18 +35,6 @@
                 </select>
                 @error('administered_by')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
-            @if($appointment->test_category === 'psychological')
-            <div class="mb-3">
-                <label class="form-label fw-bold" for="eval-interpretation-{{ $appointment->getKey() }}">III. Interpretation</label>
-                <select class="form-select @error('interpretation') is-invalid @enderror" id="eval-interpretation-{{ $appointment->getKey() }}" name="interpretation" data-psychological-interpretation>
-                    <option value="">Select an interpretation</option>
-                    @foreach($appointment->interpretationOptions() as $key => $option)
-                        <option value="{{ $key }}" @selected(old('interpretation', $appointment->interpretation) === $key)>{{ $option }}</option>
-                    @endforeach
-                </select>
-                @error('interpretation')<div class="invalid-feedback">{{ $message }}</div>@enderror
-            </div>
-            @endif
             <div class="mb-3">
                 <label class="form-label fw-bold" for="eval-remarks-{{ $appointment->getKey() }}">
                     {{ $appointment->test_category === 'psychological' ? 'IV.' : 'III.' }} Remarks <span class="text-muted fw-normal">(Counselor notes)</span>
@@ -80,7 +80,7 @@
                 <h4 class="h6">Evaluation checklist</h4>
                 <ul class="small mb-3" aria-live="polite">
                     <li data-evaluation-check="administeredBy">Administered by: select a designate.</li>
-                    @if($appointment->test_category === 'psychological')<li data-evaluation-check="interpretation">Interpretation: select a result.</li>@endif
+                    @if($appointment->test_category === 'psychological')<li data-evaluation-check="interpretation">Interpretation: enter a result.</li>@endif
                     <li data-evaluation-check="remarks">Remarks: review the notes above.</li>
                     <li data-evaluation-check="recommendation">Recommendation: select a disposition.</li>
                     <li data-evaluation-check="confirmation">Review confirmation: pending.</li>

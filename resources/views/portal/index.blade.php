@@ -159,15 +159,17 @@
                     <label for="reason">Reason for request</label>
                     <select id="reason" name="reason">
                         <option value="">Select a reason</option>
-                        @foreach(['OJT'=>'OJT','FIELD STUDY'=>'Field Study','Others'=>'Others'] as $value=>$label)
+                        @foreach([
+                            'INTERNSHIP' => 'Internship',
+                            'PNP APPLICATION' => 'PNP Application',
+                            'PRACTICE TEACHING' => 'Practice Teaching',
+                            'FIELD STUDY' => 'Field Study',
+                            'EMPLOYMENT' => 'Employment',
+                            'TRANSFER ENROLLMENT' => 'Transfer Enrollment',
+                        ] as $value => $label)
                             <option value="{{ $value }}" @selected(old('reason') === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
-                </div>
-
-                <div class="full" id="other-reason-fields">
-                    <label for="other_reason">Please specify your reason</label>
-                    <input id="other_reason" name="other_reason" maxlength="2000" value="{{ old('other_reason') }}" placeholder="Enter your reason for this request">
                 </div>
 
                 <label class="full">
@@ -375,22 +377,12 @@ const review = document.getElementById('review-panel');
 function requirements(){
     handleStudentStatusToggle();
     if (!service) return;
-    const isTesting = service.value === 'testing';
-    const reasonSelect = document.getElementById('reason');
-    const isOther = reasonSelect && reasonSelect.value === 'Others';
-
     const testReason = document.getElementById('testing-reason');
-    const otherFields = document.getElementById('other-reason-fields');
 
     if (testReason) {
         testReason.hidden = false;
         const field = document.getElementById('reason');
         if (field) { field.disabled = false; field.required = true; }
-    }
-    if (otherFields) {
-        otherFields.hidden = !isOther;
-        const field = document.getElementById('other_reason');
-        if (field) { field.disabled = !isOther; field.required = isOther; }
     }
 }
 
@@ -439,7 +431,15 @@ if (reviewButton && form && review) {
         } else {
             summary('Number of Copies', data.get('copies'));
         }
-        summary('Reason for Request', data.get('reason') === 'Others' ? data.get('other_reason') : (data.get('reason') === 'FIELD STUDY' ? 'Field Study' : data.get('reason')), true);
+        const reasonLabels = {
+            'INTERNSHIP': 'Internship',
+            'PNP APPLICATION': 'PNP Application',
+            'PRACTICE TEACHING': 'Practice Teaching',
+            'FIELD STUDY': 'Field Study',
+            'EMPLOYMENT': 'Employment',
+            'TRANSFER ENROLLMENT': 'Transfer Enrollment',
+        };
+        summary('Reason for Request', reasonLabels[data.get('reason')] || data.get('reason'), true);
         
         review.removeAttribute('hidden');
         if (!review.open) review.showModal();
@@ -521,7 +521,7 @@ if (review) {
 }
 
 // ── Auto-uppercase all text inputs ─────────────────────────
-const uppercaseFields = ['first_name', 'middle_name', 'last_name', 'other_reason'];
+const uppercaseFields = ['first_name', 'middle_name', 'last_name'];
 uppercaseFields.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;

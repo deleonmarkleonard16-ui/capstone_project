@@ -36,8 +36,7 @@ class StudentPortalController extends Controller
                 'year_graduated' => 'required_if:student_status,Alumni|nullable|digits:4|integer',
                 'course' => \App\Support\CourseCatalog::rule(),
                 'purpose' => 'exclude_if:service,testing|required_without:reason|nullable|string|max:2000',
-                'reason' => ['required_if:service,testing', 'required_without:purpose', 'nullable', Rule::in(['OJT', 'FIELD STUDY', 'Others'])],
-                'other_reason' => 'exclude_unless:reason,Others|required|string|max:2000',
+                'reason' => ['required_if:service,testing', 'required_without:purpose', 'nullable', Rule::in(['INTERNSHIP', 'PNP APPLICATION', 'PRACTICE TEACHING', 'FIELD STUDY', 'EMPLOYMENT', 'TRANSFER ENROLLMENT'])],
                 'tests' => 'exclude_unless:service,testing|required|array|min:1|max:3',
                 'tests.*' => ['required', 'distinct', Rule::in(['psychological', 'personality', 'career'])],
                 'copies' => 'exclude_unless:service,good-moral,exit-form|required|integer|min:1|max:10',
@@ -90,9 +89,9 @@ class StudentPortalController extends Controller
         }
 
         if (! empty($data['reason'])) {
-            $data['purpose'] = $data['reason'] === 'Others' ? $data['other_reason'] : $data['reason'];
+            $data['purpose'] = $data['reason'];
         }
-        unset($data['reason'], $data['other_reason']);
+        unset($data['reason']);
         // Normalise text fields to uppercase so every view shows consistent caps.
         foreach (['first_name', 'middle_name', 'last_name'] as $field) {
             if (isset($data[$field])) {

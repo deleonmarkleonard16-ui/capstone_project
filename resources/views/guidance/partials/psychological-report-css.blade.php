@@ -78,5 +78,4 @@ footer p { margin: 2px 0 0; }
     .no-print { display: none !important; }
     body { margin: 0; }
     .assessment-report { max-width: none; margin: 0; }
-    footer { position: fixed; left: 13mm; right: 13mm; bottom: 34mm; margin: 0; }
 }

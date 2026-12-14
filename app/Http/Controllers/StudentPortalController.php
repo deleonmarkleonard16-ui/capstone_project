@@ -25,8 +25,8 @@ class StudentPortalController extends Controller
         try {
             $data = $request->validate([
                 'service' => ['required', Rule::in(array_keys(ServiceRequest::SERVICES))],
-                'honorific' => ['exclude_if:service,testing', 'required', Rule::in(['MR.', 'MS.'])],
-                'gender' => ['exclude_unless:service,testing', 'nullable', Rule::in(['Male', 'Female'])],
+                'honorific' => ['nullable', Rule::in(['MR.', 'MS.'])],
+                'gender' => ['required_if:service,good-moral,exit-form', 'nullable', Rule::in(['Male', 'Female'])],
                 'first_name' => 'required|string|max:100',
                 'middle_name' => 'nullable|string|max:100',
                 'last_name' => 'required|string|max:100',
@@ -86,6 +86,11 @@ class StudentPortalController extends Controller
             $data['gender'] = \App\Models\AdmissionApplicant::query()
                 ->whereRaw('UPPER(student_id) = ?', [mb_strtoupper($data['student_number'])])
                 ->value('sex');
+        }
+        if (! empty($data['gender'])) {
+            $data['honorific'] = $data['gender'] === 'Male' ? 'MR.' : 'MS.';
+        } elseif (! empty($data['honorific'])) {
+            $data['gender'] = $data['honorific'] === 'MR.' ? 'Male' : 'Female';
         }
 
         if (! empty($data['reason'])) {

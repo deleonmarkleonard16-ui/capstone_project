@@ -90,14 +90,14 @@
                 </div>
                 @endforeach
 
-                <div class="full" id="testing-gender-fields" style="{{ $selectedService === 'testing' ? '' : 'display:none' }}">
-                    <label for="gender">Sex (optional)</label>
-                    <select id="gender" name="gender" {{ $selectedService === 'testing' ? '' : 'disabled' }}>
-                        <option value="">Auto-detect from student record when available</option>
+                <div class="full" id="gender-fields">
+                    <label for="gender">Sex</label>
+                    <select id="gender" name="gender" @required($selectedService !== 'testing')>
+                        <option value="">{{ $selectedService === 'testing' ? 'Auto-detect from student record when available' : 'Select sex' }}</option>
                         <option value="Male" @selected(old('gender') === 'Male')>Male</option>
                         <option value="Female" @selected(old('gender') === 'Female')>Female</option>
                     </select>
-                    <small class="muted">Used to show the appropriate title in the test interpretation and results.</small>
+                    <small class="muted">Used to personalize request documents and test interpretation.</small>
                 </div>
 
                 <div>
@@ -106,16 +106,6 @@
                         <option value="Currently Enrolled" @selected(!in_array(old('student_status'), ['alumni', 'Alumni'], true))>Currently enrolled</option>
                         <option value="Alumni" @selected(in_array(old('student_status'), ['alumni', 'Alumni'], true))>Alumni</option>
                     </select>
-                </div>
-
-                <div class="full" id="honorific-fields" style="{{ $selectedService === 'testing' ? 'display:none' : '' }}">
-                    <label for="honorific">Title</label>
-                    <select id="honorific" name="honorific" {{ $selectedService === 'testing' ? '' : 'required' }} {{ $selectedService === 'testing' ? 'disabled' : '' }}>
-                        <option value="">Select Mr. or Ms.</option>
-                        <option value="MR." @selected(old('honorific') === 'MR.')>Mr.</option>
-                        <option value="MS." @selected(old('honorific') === 'MS.')>Ms.</option>
-                    </select>
-                    <small class="muted">Used to personalize your Good Moral or Exit Form document.</small>
                 </div>
 
                 <div id="student-identity-group">
@@ -342,20 +332,14 @@ function updateFields(){
     if (!service) return;
     const isTesting = service.value === 'testing';
     const isDoc = ['good-moral', 'exit-form'].includes(service.value);
-    const honorificFields = document.getElementById('honorific-fields');
-    const honorific = document.getElementById('honorific');
-    if (honorificFields && honorific) {
-        honorificFields.style.display = isDoc ? '' : 'none';
-        honorific.required = isDoc;
-        honorific.disabled = !isDoc;
-    }
-
-    const genderFields = document.getElementById('testing-gender-fields');
+    const genderFields = document.getElementById('gender-fields');
     const gender = document.getElementById('gender');
     if (genderFields && gender) {
-        genderFields.style.display = isTesting ? '' : 'none';
-        gender.required = false;
-        gender.disabled = !isTesting;
+        gender.required = isDoc;
+        gender.disabled = false;
+        gender.options[0].textContent = isTesting
+            ? 'Auto-detect from student record when available'
+            : 'Select sex';
     }
 
     const testFields = document.getElementById('test-fields');

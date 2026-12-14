@@ -158,11 +158,11 @@ class AnalyticsController extends Controller
             $rows[] = [
                 count($rows) + 1,
                 trim(implode(' ', array_filter([$appointment->first_name, $appointment->middle_name, $appointment->last_name]))) ?: '—',
-                $summary['interpretation']['Openness'] ?? '—',
-                $summary['interpretation']['Conscientiousness'] ?? '—',
-                $summary['interpretation']['Extraversion'] ?? '—',
-                $summary['interpretation']['Agreeableness'] ?? '—',
-                $summary['interpretation']['Neuroticism'] ?? '—',
+                $this->bfpiScoreLabel($summary['interpretation']['Openness'] ?? null),
+                $this->bfpiScoreLabel($summary['interpretation']['Conscientiousness'] ?? null),
+                $this->bfpiScoreLabel($summary['interpretation']['Extraversion'] ?? null),
+                $this->bfpiScoreLabel($summary['interpretation']['Agreeableness'] ?? null),
+                $this->bfpiScoreLabel($summary['interpretation']['Neuroticism'] ?? null),
                 '',
                 '',
             ];
@@ -179,6 +179,18 @@ class AnalyticsController extends Controller
             'Content-Disposition' => 'attachment; filename="BFPI-assessment-summary-'.now()->format('Y-m-d').'.'.$format.'"',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    private function bfpiScoreLabel(?string $interpretation): string
+    {
+        return match ($interpretation) {
+            'Very High' => 'VH - Very High',
+            'High' => 'H - High',
+            'Average' => 'A - Average',
+            'Low' => 'L - Low',
+            'Very Low' => 'VL - Very Low',
+            default => $interpretation ?: '—',
+        };
     }
 
     /**

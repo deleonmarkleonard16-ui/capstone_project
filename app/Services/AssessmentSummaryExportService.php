@@ -4,6 +4,7 @@ namespace App\Services;
 
 use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\SimpleType\JcTable;
 
 class AssessmentSummaryExportService
 {
@@ -28,8 +29,8 @@ class AssessmentSummaryExportService
         ]);
         $section->addText('PERSONALITY TEST RESULT FOR FIELD STUDY DEPLOYMENT', ['bold' => true, 'size' => 14], ['alignment' => 'center', 'spaceAfter' => 0]);
         $section->addText($generatedAt, ['bold' => true, 'size' => 12], ['alignment' => 'center', 'spaceAfter' => 220]);
-        $widths = [550, 3000, 650, 650, 650, 650, 650, 2200, 1800];
-        $table = $section->addTable(['layout' => 'fixed', 'width' => 10800, 'unit' => 'dxa', 'borderSize' => 8, 'borderColor' => '404040', 'cellMargin' => 60]);
+        $widths = [550, 2900, 1300, 1300, 1300, 1300, 1300, 2300, 2350];
+        $table = $section->addTable(['layout' => 'fixed', 'alignment' => JcTable::CENTER, 'width' => 14600, 'unit' => 'dxa', 'borderSize' => 8, 'borderColor' => '404040', 'cellMargin' => 60]);
         $table->addRow(360, ['tblHeader' => true]);
         foreach (self::HEADERS as $i => $header) {
             $fill = [2 => '70AD47', 3 => 'ED7D31', 4 => '4472C4', 5 => 'FFD966', 6 => 'C00000'][$i] ?? 'D9E1F2';
@@ -38,7 +39,7 @@ class AssessmentSummaryExportService
         foreach ($rows as $row) {
             $table->addRow(340, ['cantSplit' => true]);
             foreach ($row as $i => $value) {
-                $table->addCell($widths[$i], ['valign' => 'center'])->addText((string) ($value ?: ''), ['size' => 9], ['alignment' => $i === 1 ? 'left' : 'center']);
+                $table->addCell($widths[$i], ['valign' => 'center'])->addText((string) ($value ?: ''), ['size' => 9], ['alignment' => 'center']);
             }
         }
         if ($rows === []) {
@@ -85,7 +86,7 @@ class AssessmentSummaryExportService
         foreach ($rows as $i => $row) {
             $number = $i + 5;
             $cells = [];
-            foreach ($row as $column => $value) $cells[] = $cell(chr(65 + $column).$number, $value, $column === 1 ? 10 : 9);
+            foreach ($row as $column => $value) $cells[] = $cell(chr(65 + $column).$number, $value, 9);
             $xmlRows[] = '<row r="'.$number.'">'.implode('', $cells).'</row>';
         }
         $lastRow = max(4, count($rows) + 4);
@@ -93,8 +94,8 @@ class AssessmentSummaryExportService
             .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
             .'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:I'.$lastRow.'"/>'
             .'<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pageLayoutView/></sheetView></sheetViews>'
-            .'<cols><col min="1" max="1" width="7" customWidth="1"/><col min="2" max="2" width="34" customWidth="1"/><col min="3" max="7" width="9" customWidth="1"/><col min="8" max="8" width="34" customWidth="1"/><col min="9" max="9" width="28" customWidth="1"/></cols>'
-            .'<sheetData>'.implode('', $xmlRows).'</sheetData><mergeCells count="2"><mergeCell ref="A1:I1"/><mergeCell ref="A2:I2"/></mergeCells>'
+            .'<cols><col min="1" max="1" width="7" customWidth="1"/><col min="2" max="2" width="30" customWidth="1"/><col min="3" max="7" width="17" customWidth="1"/><col min="8" max="8" width="30" customWidth="1"/><col min="9" max="9" width="30" customWidth="1"/></cols>'
+            .'<sheetData>'.implode('', $xmlRows).'</sheetData><mergeCells count="2"><mergeCell ref="A1:I1"/><mergeCell ref="A2:I2"/></mergeCells><printOptions horizontalCentered="1" verticalCentered="0"/>'
             .'<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/></worksheet>';
         $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
         $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
@@ -116,6 +117,6 @@ class AssessmentSummaryExportService
             .'<fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF70AD47"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFED7D31"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF4472C4"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFD966"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/></patternFill></fill></fills>'
             .'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF404040"/></left><right style="thin"><color rgb="FF404040"/></right><top style="thin"><color rgb="FF404040"/></top><bottom style="thin"><color rgb="FF404040"/></bottom><diagonal/></border></borders>'
             .'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            .'<cellXfs count="11"><xf fontId="0" fillId="0" borderId="0" xfId="0"/><xf fontId="1" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf fontId="2" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="2" fillId="2" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf fontId="2" fillId="3" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="2" fillId="4" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="2" fillId="5" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="2" fillId="6" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="2" fillId="7" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf></cellXfs></styleSheet>';
+            .'<cellXfs count="10"><xf fontId="0" fillId="0" borderId="0" xfId="0"/><xf fontId="1" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf fontId="2" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="2" fillId="2" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf fontId="2" fillId="3" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="2" fillId="4" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="2" fillId="5" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="2" fillId="6" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="2" fillId="7" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs></styleSheet>';
     }
 }

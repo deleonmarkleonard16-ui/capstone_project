@@ -97,7 +97,6 @@
                         <option value="Male" @selected(old('gender') === 'Male')>Male</option>
                         <option value="Female" @selected(old('gender') === 'Female')>Female</option>
                     </select>
-                    <small class="muted">Used to personalize request documents and test interpretation.</small>
                 </div>
 
                 <div>

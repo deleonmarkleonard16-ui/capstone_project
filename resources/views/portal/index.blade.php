@@ -93,7 +93,7 @@
                 <div class="full" id="gender-fields">
                     <label for="gender">Sex</label>
                     <select id="gender" name="gender" @required($selectedService !== 'testing')>
-                        <option value="">{{ $selectedService === 'testing' ? 'Auto-detect from student record when available' : 'Select sex' }}</option>
+                        <option value="">Select Sex</option>
                         <option value="Male" @selected(old('gender') === 'Male')>Male</option>
                         <option value="Female" @selected(old('gender') === 'Female')>Female</option>
                     </select>
@@ -337,9 +337,6 @@ function updateFields(){
     if (genderFields && gender) {
         gender.required = isDoc;
         gender.disabled = false;
-        gender.options[0].textContent = isTesting
-            ? 'Auto-detect from student record when available'
-            : 'Select sex';
     }
 
     const testFields = document.getElementById('test-fields');

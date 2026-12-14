@@ -593,6 +593,43 @@
     </div>
 </div>
 
+    <div class="card border-0 shadow-sm rounded-4 mb-3 bg-white" id="guidance-summary">
+        <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+                <div><h2 class="h5 mb-1">Summary</h2><p class="text-muted mb-0">Testing and certificate requests, grouped by month.</p></div>
+                <form method="GET" action="{{ route($role.'.analytics') }}" class="row g-2 align-items-end">
+                    <div class="col-auto"><label class="form-label small mb-1" for="summary_batch_id">Batch</label><select class="form-select form-select-sm" name="batch_id" id="summary_batch_id"><option value="">All batches</option>@foreach($summaryBatches as $batch)<option value="{{ $batch->batch_id }}" @selected($summaryFilters['batchId'] == $batch->batch_id)>{{ $batch->batch_name }} — {{ $batch->course }}</option>@endforeach</select></div>
+                    <div class="col-auto"><label class="form-label small mb-1" for="summary_date_from">From</label><input class="form-control form-control-sm" type="date" id="summary_date_from" name="date_from" value="{{ $summaryFilters['dateFrom'] }}"></div>
+                    <div class="col-auto"><label class="form-label small mb-1" for="summary_date_to">To</label><input class="form-control form-control-sm" type="date" id="summary_date_to" name="date_to" value="{{ $summaryFilters['dateTo'] }}"></div>
+                    <div class="col-auto"><label class="form-label small mb-1" for="summary_assessment">Assessment</label><select class="form-select form-select-sm" name="assessment" id="summary_assessment"><option value="">All assessments</option>@foreach($assessmentOptions as $option)<option value="{{ $option }}" @selected($summaryFilters['assessment'] === $option)>{{ $option }}</option>@endforeach</select></div>
+                    <div class="col-auto"><button class="btn btn-primary btn-sm" type="submit">Filter</button> <a class="btn btn-outline-secondary btn-sm" href="{{ route($role.'.analytics') }}#guidance-summary">Clear</a></div>
+                </form>
+            </div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Test/Certificate</th><th>Month</th><th class="text-end">No. of Claims/Requested</th></tr></thead><tbody>
+                @forelse($summaryItems as $item)<tr><td>{{ $item['label'] }}</td><td>{{ $item['month'] }}</td><td class="text-end">{{ $item['count'] }}</td></tr>@empty<tr><td colspan="3" class="text-center text-muted py-3">No requests found for these filters.</td></tr>@endforelse
+            </tbody></table></div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-3 bg-white" id="assessment-summary">
+        <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div><h2 class="h5 mb-1">Assessment Summary</h2><p class="text-muted mb-3">Recorded scores and interpretations for completed assessments.</p></div>
+                @if(in_array($summaryFilters['assessment'], ['', 'BFPI'], true))
+                    <div class="d-flex gap-2 mb-3">
+                        <a class="btn btn-sm btn-outline-success" href="{{ route($role.'.analytics.assessment-summary.export', array_merge(['format' => 'xlsx'], request()->only(['batch_id', 'date_from', 'date_to', 'assessment']))) }}"><i class="bi bi-file-earmark-excel me-1"></i>BFPI Excel</a>
+                        <a class="btn btn-sm btn-outline-primary" href="{{ route($role.'.analytics.assessment-summary.export', array_merge(['format' => 'docx'], request()->only(['batch_id', 'date_from', 'date_to', 'assessment']))) }}"><i class="bi bi-file-earmark-word me-1"></i>BFPI Word</a>
+                    </div>
+                @endif
+            </div>
+            @forelse($assessmentGroups as $assessment => $rows)
+                <h3 class="h6 fw-semibold mt-4">{{ $assessment }}</h3>
+                <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>No.</th><th>Name</th><th>Scores</th><th>Interpretation</th><th>Date</th></tr></thead><tbody>
+                    @foreach($rows as $index => $row)<tr><td>{{ $index + 1 }}</td><td>{{ $row['name'] }}</td><td>{{ $row['scores'] ?: 'Not scored' }}</td><td>{{ $row['interpretation'] ?: 'Not available' }}</td><td>{{ $row['date'] ?? '—' }}</td></tr>@endforeach
+                </tbody></table></div>
+            @empty<p class="text-muted mb-0">No completed assessment results found for these filters.</p>@endforelse
+        </div>
+    </div>
 @endsection
 
 @push('scripts')

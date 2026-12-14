@@ -183,6 +183,7 @@ foreach (['staff', 'admin'] as $role) Route::middleware(['auth', PreventBackHist
     Route::get('/analytics', [\App\Http\Controllers\AnalyticsController::class, 'dashboard'])->name('analytics');
     Route::get('/analytics/export/pdf', [\App\Http\Controllers\AnalyticsController::class, 'exportPdf'])->name('analytics.export.pdf');
     Route::get('/analytics/export/excel', [\App\Http\Controllers\AnalyticsController::class, 'exportExcel'])->name('analytics.export.excel');
+    Route::get('/analytics/assessment-summary/{format}', [\App\Http\Controllers\AnalyticsController::class, 'exportAssessmentSummary'])->whereIn('format', ['xlsx', 'docx'])->name('analytics.assessment-summary.export');
     Route::get('/analytics/confidential-profile/{response}', [\App\Http\Controllers\AnalyticsController::class, 'confidentialProfile'])->name('analytics.confidential-profile');
     Route::post('/analytics/intervention/{appointment}', [\App\Http\Controllers\AnalyticsController::class, 'updateIntervention'])->name('analytics.intervention');
     Route::post('/analytics/proctor-action/{appointment}', [\App\Http\Controllers\AnalyticsController::class, 'proctorAction'])->name('analytics.proctor-action');

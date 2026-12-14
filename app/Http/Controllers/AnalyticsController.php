@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\GuidanceAppointment;
 use App\Models\GuidanceSetting;
 use App\Models\GuidanceTestResponse;
+use App\Models\GuidanceTestBatch;
 use App\Models\ServiceRequest;
 use App\Services\AnalyticsDashboardService;
 use App\Services\GuidanceAnalyticsService;
 use App\Services\GuidanceAssessmentSessionService;
+use App\Services\GuidanceTestScoringService;
 use App\Support\CourseCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -130,14 +132,119 @@ class AnalyticsController extends Controller
         return view('guidance.analytics', $data);
     }
 
+    /** Download the filtered BFPI Assessment Summary as an Excel or Word report. */
+    public function exportAssessmentSummary(Request $request, string $format)
+    {
+        abort_unless(in_array($format, ['xlsx', 'docx'], true), 404);
+        $filters = $request->validate([
+            'batch_id' => ['nullable', 'integer'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'assessment' => ['nullable', 'string', 'max:80'],
+        ]);
+        if (!empty($filters['assessment']) && $filters['assessment'] !== 'BFPI') {
+            return back()->with('error', 'The Excel and Word layout is currently available for BFPI assessment results.');
+        }
+
+        $query = GuidanceAppointment::query()->with('response')->whereHas('response');
+        if (!empty($filters['batch_id'])) $query->where(fn ($q) => $q->where('batch_id', $filters['batch_id'])->orWhere('source_batch_id', $filters['batch_id']));
+        if (!empty($filters['date_from'])) $query->whereHas('response', fn ($q) => $q->whereDate('created_at', '>=', $filters['date_from']));
+        if (!empty($filters['date_to'])) $query->whereHas('response', fn ($q) => $q->whereDate('created_at', '<=', $filters['date_to']));
+
+        $rows = [];
+        foreach ($query->get() as $appointment) {
+            $summary = $appointment->response->testSummaries()['bfpi'] ?? null;
+            if (!$summary) continue;
+            $rows[] = [
+                count($rows) + 1,
+                trim(implode(' ', array_filter([$appointment->first_name, $appointment->middle_name, $appointment->last_name]))) ?: '—',
+                $summary['interpretation']['Openness'] ?? '—',
+                $summary['interpretation']['Conscientiousness'] ?? '—',
+                $summary['interpretation']['Extraversion'] ?? '—',
+                $summary['interpretation']['Agreeableness'] ?? '—',
+                $summary['interpretation']['Neuroticism'] ?? '—',
+                '',
+                '',
+            ];
+        }
+
+        $generatedAt = now()->timezone('Asia/Manila')->format('m/d/Y');
+        $bytes = app(\App\Services\AssessmentSummaryExportService::class)->render($generatedAt, $rows, $format);
+        $mime = $format === 'xlsx'
+            ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+        return response($bytes, 200, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'attachment; filename="BFPI-assessment-summary-'.now()->format('Y-m-d').'.'.$format.'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     /**
      * Main Guidance Analytics Dashboard.
      */
     public function dashboard(Request $request, AnalyticsDashboardService $dashboardService)
     {
+        $summaryFilters = $request->validate([
+            'batch_id' => ['nullable', 'integer'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'assessment' => ['nullable', 'string', 'max:80'],
+        ]);
+        $batchId = $summaryFilters['batch_id'] ?? null;
+        $dateFrom = $summaryFilters['date_from'] ?? null;
+        $dateTo = $summaryFilters['date_to'] ?? null;
+
+        $requestsQuery = ServiceRequest::query()->whereIn('service', ['testing', 'good-moral', 'exit-form']);
+        if ($batchId) $requestsQuery->where('batch_id', $batchId);
+        if ($dateFrom) $requestsQuery->whereDate('created_at', '>=', $dateFrom);
+        if ($dateTo) $requestsQuery->whereDate('created_at', '<=', $dateTo);
+        $summaryItems = [];
+        foreach ($requestsQuery->get(['service', 'tests', 'created_at']) as $serviceRequest) {
+            $labels = $serviceRequest->service === 'testing'
+                ? collect($serviceRequest->tests ?? [])->map(fn ($test) => GuidanceTestScoringService::LABELS[$test] ?? ucfirst(str_replace('-', ' ', $test)))
+                : collect([['good-moral' => 'Good Moral Certificate', 'exit-form' => 'Exit Form'][$serviceRequest->service] ?? ucfirst($serviceRequest->service)]);
+            foreach ($labels as $label) {
+                $key = $label.'|'.$serviceRequest->created_at->format('Y-m');
+                $summaryItems[$key] ??= ['label' => $label, 'month' => $serviceRequest->created_at->format('F Y'), 'count' => 0];
+                $summaryItems[$key]['count']++;
+            }
+        }
+
+        $appointmentQuery = GuidanceAppointment::query()->with(['applicant', 'response', 'batch', 'sourceBatch'])->whereHas('response');
+        if ($batchId) $appointmentQuery->where(fn ($q) => $q->where('batch_id', $batchId)->orWhere('source_batch_id', $batchId));
+        if ($dateFrom) $appointmentQuery->whereHas('response', fn ($q) => $q->whereDate('created_at', '>=', $dateFrom));
+        if ($dateTo) $appointmentQuery->whereHas('response', fn ($q) => $q->whereDate('created_at', '<=', $dateTo));
+        $assessmentGroups = [];
+        $assessmentOptions = [];
+        foreach ($appointmentQuery->get() as $appointment) {
+            $name = trim(implode(' ', array_filter([$appointment->first_name, $appointment->middle_name, $appointment->last_name]))) ?: '—';
+            foreach ($appointment->response->testSummaries() as $test => $result) {
+                $label = ['dass21' => 'DASS-21', 'phq9' => 'PHQ-9', 'gad7' => 'GAD-7', 'bfpi' => 'BFPI', 'career' => 'Career Test'][$test]
+                    ?? (GuidanceTestScoringService::LABELS[$test] ?? strtoupper($test));
+                $assessmentOptions[$label] = $label;
+                if (!empty($summaryFilters['assessment']) && $summaryFilters['assessment'] !== $label) continue;
+                $scores = $result['scores'] ?? [];
+                $interpretations = $result['interpretation'] ?? [];
+                unset($interpretations['review'], $interpretations['top_traits']);
+                $assessmentGroups[$label][] = [
+                    'name' => $name,
+                    'date' => $appointment->response->created_at?->format('M d, Y'),
+                    'scores' => collect($scores)->map(fn ($score, $key) => ucfirst(str_replace('_', ' ', $key)).': '.$score)->join(' · '),
+                    'interpretation' => collect($interpretations)->map(fn ($value, $key) => ucfirst(str_replace('_', ' ', $key)).': '.$value)->join(' · '),
+                ];
+            }
+        }
+        ksort($assessmentGroups);
         $profiler = new \App\Support\AnalyticsProfiler();
         $profiler->measure('expire_sessions', fn () => app(GuidanceAssessmentSessionService::class)->expireDue());
         $metrics = $profiler->measure('executive_metrics', fn () => $this->compileExecutiveMetrics());
+        $metrics['summaryItems'] = collect($summaryItems)->values();
+        $metrics['assessmentGroups'] = $assessmentGroups;
+        $metrics['summaryBatches'] = GuidanceTestBatch::orderByDesc('created_at')->get(['batch_id', 'batch_name', 'course', 'test_type']);
+        $metrics['summaryFilters'] = ['batchId' => $batchId, 'dateFrom' => $dateFrom, 'dateTo' => $dateTo, 'assessment' => $summaryFilters['assessment'] ?? ''];
+        $metrics['assessmentOptions'] = collect($assessmentOptions)->sort()->values();
 
         // Merge service datasets: Action Center, Intervention, Proctoring Feed, Demographics, Document/Fee Analytics, Controls
         $metrics['actionCenter'] = $profiler->measure('action_center', fn () => $dashboardService->actionCenterCounts());

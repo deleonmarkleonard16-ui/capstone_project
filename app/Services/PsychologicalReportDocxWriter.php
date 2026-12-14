@@ -95,7 +95,9 @@ class PsychologicalReportDocxWriter
         }
         $section->addTextBreak(5);
         $section->addText('*NOT VALID WITHOUT UNIVERSITY SEAL', ['bold' => true, 'size' => 8], ['spaceBefore' => 100]);
-        $section->addText('O.R. #: '.$document['orNumber'].'    Date: '.$document['orDate'].'    Doc. Stamp Tax Paid', ['size' => 8]);
+        $section->addText('O.R. #: '.$document['orNumber'], ['size' => 8], ['spaceAfter' => 0]);
+        $section->addText('Date: '.$document['orDate'], ['size' => 8], ['spaceAfter' => 0]);
+        $section->addText('Doc. Stamp Tax Paid', ['size' => 8], ['spaceAfter' => 0]);
         $footer = $section->addTable(['layout' => 'fixed', 'width' => 5000, 'unit' => 'pct', 'borderSize' => 0]);
         $footer->addRow();
         $footer->addCell(13800, ['bgColor' => 'F6DC4B'])->addText('Pangasinan State University · San Carlos Campus', ['bold' => true, 'size' => 8, 'color' => '17305F'], ['alignment' => 'center']);

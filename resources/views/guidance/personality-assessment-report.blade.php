@@ -46,7 +46,7 @@
                 <td><strong>Administered by:</strong><div class="signature-details"><div class="signature-line">{{ mb_strtoupper($administeredBy, 'UTF-8') }}</div>@if($administeredPosition)<div>{{ $administeredPosition }}</div>@endif</div></td><td><strong>Interpreted by:</strong><div class="signature-details"><div class="signature-line">{{ mb_strtoupper($counselor, 'UTF-8') }}</div><div>Guidance Counselor</div></div></td>
             @endif
         </tr></table>
-        <footer><strong>*NOT VALID WITHOUT UNIVERSITY SEAL</strong><p>O.R. #: {{ $orNumber }} &nbsp; Date: {{ $orDate }} &nbsp; Doc. Stamp Tax Paid</p></footer>
+        <footer><strong>*NOT VALID WITHOUT UNIVERSITY SEAL</strong><p>O.R. #: {{ $orNumber }}</p><p>Date: {{ $orDate }}</p><p>Doc. Stamp Tax Paid</p></footer>
     </article>
     @if($autoPrint && $format === 'html')<script>window.onload = function () { window.print(); };</script>@endif
 @unless($embedded ?? false)

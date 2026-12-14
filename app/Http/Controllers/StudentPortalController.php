@@ -109,46 +109,20 @@ class StudentPortalController extends Controller
             );
         }
 
-        // ── Check for same-day duplicate active request ─────────────────────────
+        // ── Expire old pending requests before applying document-service guards ─────────────────────────
         // Clear expired requests before checking the guard. Without visiting a
         // staff queue or tracking page, an expired pending row could otherwise
         // continue blocking a legitimate re-request.
         ServiceRequest::expirePendingRequests();
 
-        // Re-requests on a later date are allowed once the prior request has
-        // reached a final state (completed, claimed, void, or archived).
+        // Testing requests may be submitted repeatedly, including while an earlier
+        // request for the same category is still in progress. Document services
+        // retain their active-request restriction.
         if (! empty($data['student_number'])) {
             $hasActive = false;
             $blockingRequest = null;
-            $today = now()->toDateString();
 
-            if ($data['service'] === 'testing') {
-                $categories = $data['tests'] ?? ['psychological'];
-                $sameDayGaStatuses = ['Pending Payment', 'Receipt Uploaded', 'Approved', 'In-Progress'];
-
-                $hasActive = \App\Models\GuidanceAppointment::where(function ($q) use ($data) {
-                        $q->where('student_id_number', $data['student_number'])
-                          ->orWhereHas('serviceRequest', fn ($sr) => $sr->where('student_number', $data['student_number']));
-                    })
-                    ->whereIn('test_category', $categories)
-                    ->whereIn('status', $sameDayGaStatuses)
-                    ->whereNull('batch_id')
-                    ->whereDate('created_at', $today)
-                    ->exists();
-
-                if (! $hasActive) {
-                    $hasActive = ServiceRequest::where('student_number', $data['student_number'])
-                        ->where('service', 'testing')
-                        ->whereIn('status', ServiceRequest::SAME_DAY_BLOCK_STATUSES)
-                        ->whereDate('created_at', $today)
-                        ->where(function ($q) use ($categories) {
-                            foreach ($categories as $cat) {
-                                $q->orWhereJsonContains('tests', $cat);
-                            }
-                        })
-                        ->exists();
-                }
-            } else {
+            if ($data['service'] !== 'testing') {
                 $blockingQuery = ServiceRequest::where('service', $data['service'])
                     ->whereIn('status', ServiceRequest::ACTIVE_STATUSES)
                     ->whereNull('archived_at')

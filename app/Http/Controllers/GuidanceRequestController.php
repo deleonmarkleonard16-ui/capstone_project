@@ -71,40 +71,12 @@ class GuidanceRequestController extends Controller
             }
         }
 
-        // Check for same-day duplicate active request if student ID is present.
-        // Re-requests on a later date are allowed once the prior request has
-        // reached a final state (completed, claimed, void, or archived).
+        // Testing requests can be repeated while an earlier request is active.
+        // Retain the active-request restriction for document services.
         if (! empty($data['student_number']) && $data['student_number'] !== 'ALUMNI') {
             $hasActive = false;
-            $today = now()->toDateString();
 
-            if ($data['service'] === 'testing') {
-                $categories = $data['tests'] ?? ['psychological'];
-                $sameDayGaStatuses = ['Pending Payment', 'Receipt Uploaded', 'Approved', 'In-Progress'];
-
-                $hasActive = \App\Models\GuidanceAppointment::where(function ($q) use ($data) {
-                        $q->where('student_id_number', $data['student_number'])
-                          ->orWhereHas('serviceRequest', fn ($sr) => $sr->where('student_number', $data['student_number']));
-                    })
-                    ->whereIn('test_category', $categories)
-                    ->whereIn('status', $sameDayGaStatuses)
-                    ->whereNull('batch_id')
-                    ->whereDate('created_at', $today)
-                    ->exists();
-
-                if (! $hasActive) {
-                    $hasActive = ServiceRequest::where('student_number', $data['student_number'])
-                        ->where('service', 'testing')
-                        ->whereIn('status', ServiceRequest::SAME_DAY_BLOCK_STATUSES)
-                        ->whereDate('created_at', $today)
-                        ->where(function ($q) use ($categories) {
-                            foreach ($categories as $cat) {
-                                $q->orWhereJsonContains('tests', $cat);
-                            }
-                        })
-                        ->exists();
-                }
-            } else {
+            if ($data['service'] !== 'testing') {
                 $hasActive = ServiceRequest::hasActiveRequest($data['student_number'], $data['service']);
             }
 

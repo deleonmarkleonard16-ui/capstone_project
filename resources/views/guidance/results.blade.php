@@ -283,6 +283,7 @@
                 @include('guidance.partials.counselor-evaluation')
                 <div class="d-none d-print-block">
                     @if($appointment->administeredByName())<div class="mb-2"><strong>Administered By:</strong> {{ $appointment->administeredByName() }}</div>@endif
+                    <div class="mb-2"><strong>Interpreted By:</strong> {{ \App\Models\GuidanceSetting::valueOf('counselor_name') ?: 'Licensed Guidance Counselor, PRC License / Guidance Office Seal' }}</div>
                     @if($appointment->interpretationText())<div class="mb-2"><strong>Interpretation:</strong> {{ $appointment->interpretationText() }}</div>@endif
                     <h4 class="h6 fw-bold">Counselor Remarks &amp; Recommendations:</h4>
                     <div style="white-space: pre-line;">{{ $appointment->remarks }}</div>
@@ -315,9 +316,7 @@
                     @if($appointment->administeredByName())
                         <div class="mb-2"><strong>Administered By:</strong> {{ $appointment->administeredByName() }}</div>
                     @endif
-                    @if($appointment->test_category === 'psychological')
-                        <div class="mb-2"><strong>Interpreted By:</strong> {{ \App\Models\GuidanceSetting::valueOf('counselor_name') ?: 'Licensed Guidance Counselor, PRC License / Guidance Office Seal' }}</div>
-                    @endif
+                    <div class="mb-2"><strong>Interpreted By:</strong> {{ \App\Models\GuidanceSetting::valueOf('counselor_name') ?: 'Licensed Guidance Counselor, PRC License / Guidance Office Seal' }}</div>
                     @if($appointment->interpretationText())
                         <div class="mb-2"><strong>Interpretation:</strong> <span style="white-space: pre-line;">{{ $appointment->interpretationText() }}</span></div>
                     @endif
@@ -333,10 +332,20 @@
             </div>
 
             @unless($appointment->is_archived || $appointment->archived_at)
-            <div id="counselor-remarks-form" class="collapse {{ $errors->hasAny(['interpretation', 'remarks', 'recommendations']) ? 'show' : '' }} no-print mb-4">
+            <div id="counselor-remarks-form" class="collapse {{ $errors->hasAny(['administered_by', 'interpretation', 'remarks', 'recommendations']) ? 'show' : '' }} no-print mb-4">
                 <form method="POST" action="{{ route(auth()->user()->role.'.guidance-appointments.evaluate', $appointment) }}" class="border rounded p-3">
                     @csrf
                     <input type="hidden" name="action" value="save">
+                    <div class="mb-3">
+                        <label for="counselor-administered-by" class="form-label fw-semibold">Administered By</label>
+                        <select id="counselor-administered-by" name="administered_by" class="form-select @error('administered_by') is-invalid @enderror">
+                            <option value="">Select who administered the test</option>
+                            @foreach(\App\Models\GuidanceAppointment::ADMINISTERED_BY_OPTIONS as $key => $option)
+                                <option value="{{ $key }}" @selected(old('administered_by', $appointment->administered_by) === $key)>{{ $option }}</option>
+                            @endforeach
+                        </select>
+                        @error('administered_by')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
                     @if($appointment->test_category === 'psychological')
                     <div class="mb-3">
                         <label for="counselor-interpretation" class="form-label fw-semibold">Interpretation</label>

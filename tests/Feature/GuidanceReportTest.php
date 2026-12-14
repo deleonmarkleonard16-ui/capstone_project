@@ -168,7 +168,8 @@ class GuidanceReportTest extends TestCase
                 $evaluation = [
                     'action' => 'save', 'remarks' => 'Updated counselor notes.', 'recommendations' => $recommendation,
                 ];
-                if ($category === 'psychological') $evaluation += ['interpretation' => 'both_normal', 'administered_by' => 'jenny_mae_pascua'];
+                $evaluation['administered_by'] = 'jenny_mae_pascua';
+                if ($category === 'psychological') $evaluation['interpretation'] = 'both_normal';
                 $this->from($resultsUrl)->post($evaluateUrl, $evaluation)->assertRedirect($resultsUrl)->assertSessionHasNoErrors();
                 $appointment->refresh();
                 $this->assertSame('Under review', $appointment->status);
@@ -179,7 +180,8 @@ class GuidanceReportTest extends TestCase
                 $evaluation = [
                     'action' => 'complete_and_archive', 'review_confirmed' => 1, 'remarks' => 'Final notes.', 'recommendations' => $recommendation,
                 ];
-                if ($category === 'psychological') $evaluation += ['interpretation' => 'both_normal', 'administered_by' => 'jenny_mae_pascua'];
+                $evaluation['administered_by'] = 'jenny_mae_pascua';
+                if ($category === 'psychological') $evaluation['interpretation'] = 'both_normal';
                 $this->from($resultsUrl)->post($evaluateUrl, $evaluation)->assertRedirect($resultsUrl)->assertSessionHasNoErrors();
                 $appointment->refresh();
                 $this->assertSame('Completed', $appointment->status);
@@ -238,13 +240,13 @@ class GuidanceReportTest extends TestCase
             $this->login($role);
             foreach (['psychological' => 'dass21', 'personality' => 'bfpi', 'career' => 'career'] as $category => $type) {
                 $appointment = $this->appointment([]);
-                $appointment->update(['status' => 'Under review', 'test_category' => $category, 'test_type' => $type, 'remarks' => null]);
+                $appointment->update(['status' => 'Under review', 'test_category' => $category, 'test_type' => $type, 'remarks' => null, 'administered_by' => 'jenny_mae_pascua']);
                 $resultsUrl = route($role.'.guidance-appointments.show-results', $appointment);
                 $page = $this->get($resultsUrl)->assertOk()->assertSee($defaults[$category])
-                    ->assertSee('name="remarks"', false)->assertSee('Save Remarks and Recommendation');
-                if ($category === 'psychological') {
-                    $page->assertSee('name="interpretation"', false)->assertSee('name="administered_by"', false)->assertSee("Mrs. Ana Santos's scores");
-                }
+                    ->assertSee('name="remarks"', false)->assertSee('Save Remarks and Recommendation')
+                    ->assertSee('Administered By:');
+                $page->assertSee('name="administered_by"', false);
+                if ($category === 'psychological') $page->assertSee('name="interpretation"', false)->assertSee("Mrs. Ana Santos's scores");
                 $review = $this->getJson(route($role.'.guidance-appointments.review', $appointment))->assertOk();
                 $this->assertStringContainsString(e($defaults[$category]), $review->json('html'));
                 $this->assertNull($appointment->fresh()->remarks);

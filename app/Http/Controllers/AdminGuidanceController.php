@@ -156,9 +156,7 @@ class AdminGuidanceController extends Controller
             'interpretation' => $appointment->test_category === 'psychological'
                 ? ['nullable', 'string', Rule::in(array_keys(GuidanceAppointment::PSYCHOLOGICAL_INTERPRETATIONS))]
                 : 'nullable|string|max:40',
-            'administered_by' => $appointment->test_category === 'psychological'
-                ? ['nullable', 'string', Rule::in(array_keys(GuidanceAppointment::ADMINISTERED_BY_OPTIONS))]
-                : 'nullable|string|max:40',
+            'administered_by' => ['nullable', 'string', Rule::in(array_keys(GuidanceAppointment::ADMINISTERED_BY_OPTIONS))],
             'recommendations' => 'nullable|string|max:500',
             'review_confirmed' => 'nullable|boolean',
             'action' => ['required', Rule::in(['save', 'move_to_review', 'archive', 'complete_and_archive'])],
@@ -186,9 +184,7 @@ class AdminGuidanceController extends Controller
                     'interpretation' => $locked->test_category === 'psychological'
                         ? ['required', 'string', Rule::in(array_keys(GuidanceAppointment::PSYCHOLOGICAL_INTERPRETATIONS))]
                         : 'nullable',
-                    'administered_by' => $locked->test_category === 'psychological'
-                        ? ['required', 'string', Rule::in(array_keys(GuidanceAppointment::ADMINISTERED_BY_OPTIONS))]
-                        : 'nullable',
+                    'administered_by' => ['required', 'string', Rule::in(array_keys(GuidanceAppointment::ADMINISTERED_BY_OPTIONS))],
                     'recommendations' => 'required|string|max:500',
                     'review_confirmed' => 'accepted',
                 ], [

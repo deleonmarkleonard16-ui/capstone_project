@@ -68,11 +68,11 @@ class CareerAssessmentReportDocxWriter
         $signatures = $section->addTable(['layout' => 'fixed', 'width' => 5000, 'unit' => 'pct']);
         $signatures->addRow(null, ['cantSplit' => true]);
         $administered = $signatures->addCell(5100);
-        $administered->addText('Administered and interpreted by:');
+        $administered->addText('Administered by:');
         $administered->addText($document['administeredBy'], [], ['spaceBefore' => 120]);
         $administered->addText($document['administeredPosition']);
         $reviewed = $signatures->addCell(5100);
-        $reviewed->addText('Reviewed and certified by:');
+        $reviewed->addText('Interpreted by:');
         $reviewed->addText($document['counselor'], [], ['spaceBefore' => 120]);
         $reviewed->addText('Guidance Counselor');
         $section->addText('*NOT VALID WITHOUT UNIVERSITY SEAL', ['bold' => true, 'size' => 7], ['spaceBefore' => 100]);

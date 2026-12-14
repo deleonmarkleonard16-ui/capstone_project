@@ -75,8 +75,8 @@ class GuidanceAppointment extends Model
     {
         return $this->reviewed_at !== null && $this->reviewed_by !== null
             && trim((string) $this->remarks) !== '' && trim((string) $this->recommendations) !== ''
-            && ($this->test_category !== 'psychological' || (isset(self::PSYCHOLOGICAL_INTERPRETATIONS[$this->interpretation])
-                && isset(self::ADMINISTERED_BY_OPTIONS[$this->administered_by])));
+            && isset(self::ADMINISTERED_BY_OPTIONS[$this->administered_by])
+            && ($this->test_category !== 'psychological' || isset(self::PSYCHOLOGICAL_INTERPRETATIONS[$this->interpretation]));
     }
 
     public function interpretationOptions(): array

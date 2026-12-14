@@ -35,10 +35,8 @@ class GuidanceReportController extends Controller
             $document = $isPersonality
                 ? app(PersonalityAssessmentReportService::class)->build($appointment)
                 : app(PsychologicalReportService::class)->build($appointment);
-            $document['administeredBy'] = $isPersonality
-                ? $request->user()->name
-                : ($appointment->administeredByName() ?: $request->user()->name);
-            $document['administeredPosition'] = $isPersonality || ! $appointment->administeredByName()
+            $document['administeredBy'] = $appointment->administeredByName() ?: $request->user()->name;
+            $document['administeredPosition'] = ! $appointment->administeredByName()
                 ? ($request->user()->roleLookup?->name ?? str((string) $request->user()->role)->headline()->toString())
                 : '';
             $document['counselor'] = 'Noemi C. Carlos, RGC';

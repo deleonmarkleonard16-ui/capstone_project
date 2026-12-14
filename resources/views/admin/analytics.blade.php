@@ -615,12 +615,14 @@
         <div class="card-body p-3">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                 <div><h2 class="h5 mb-1">Assessment Summary</h2><p class="text-muted mb-3">Recorded scores and interpretations for completed assessments.</p></div>
-                @if(in_array($summaryFilters['assessment'], ['', 'BFPI'], true))
-                    <div class="d-flex gap-2 mb-3">
-                        <a class="btn btn-sm btn-outline-success" href="{{ route($role.'.analytics.assessment-summary.export', array_merge(['format' => 'xlsx'], request()->only(['batch_id', 'date_from', 'date_to', 'assessment']))) }}"><i class="bi bi-file-earmark-excel me-1"></i>BFPI Excel</a>
-                        <a class="btn btn-sm btn-outline-primary" href="{{ route($role.'.analytics.assessment-summary.export', array_merge(['format' => 'docx'], request()->only(['batch_id', 'date_from', 'date_to', 'assessment']))) }}"><i class="bi bi-file-earmark-word me-1"></i>BFPI Word</a>
-                    </div>
-                @endif
+                <div class="d-flex gap-2 flex-wrap mb-3">
+                    <a class="btn btn-sm btn-outline-success" href="{{ route($role.'.analytics.assessment-summary.export', ['format' => 'xlsx', 'assessment' => 'BFPI'] + request()->only(['batch_id', 'date_from', 'date_to'])) }}"><i class="bi bi-file-earmark-excel me-1"></i>BFPI Excel</a>
+                    <a class="btn btn-sm btn-outline-primary" href="{{ route($role.'.analytics.assessment-summary.export', ['format' => 'docx', 'assessment' => 'BFPI'] + request()->only(['batch_id', 'date_from', 'date_to'])) }}"><i class="bi bi-file-earmark-word me-1"></i>BFPI Word</a>
+                    <a class="btn btn-sm btn-outline-success" href="{{ route($role.'.analytics.assessment-summary.export', ['format' => 'xlsx', 'assessment' => 'Psychological Test'] + request()->only(['batch_id', 'date_from', 'date_to'])) }}"><i class="bi bi-file-earmark-excel me-1"></i>Psychological Excel</a>
+                    <a class="btn btn-sm btn-outline-primary" href="{{ route($role.'.analytics.assessment-summary.export', ['format' => 'docx', 'assessment' => 'Psychological Test'] + request()->only(['batch_id', 'date_from', 'date_to'])) }}"><i class="bi bi-file-earmark-word me-1"></i>Psychological Word</a>
+                    <a class="btn btn-sm btn-outline-success" href="{{ route($role.'.analytics.assessment-summary.export', ['format' => 'xlsx', 'assessment' => 'Career Test'] + request()->only(['batch_id', 'date_from', 'date_to'])) }}"><i class="bi bi-file-earmark-excel me-1"></i>Career Excel</a>
+                    <a class="btn btn-sm btn-outline-primary" href="{{ route($role.'.analytics.assessment-summary.export', ['format' => 'docx', 'assessment' => 'Career Test'] + request()->only(['batch_id', 'date_from', 'date_to'])) }}"><i class="bi bi-file-earmark-word me-1"></i>Career Word</a>
+                </div>
             </div>
             @forelse($assessmentGroups as $assessment => $rows)
                 <h3 class="h6 fw-semibold mt-4">{{ $assessment }}</h3>

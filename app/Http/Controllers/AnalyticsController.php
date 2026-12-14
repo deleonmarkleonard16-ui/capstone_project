@@ -142,14 +142,21 @@ class AnalyticsController extends Controller
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
             'assessment' => ['nullable', 'string', 'max:80'],
         ]);
-        if (!empty($filters['assessment']) && $filters['assessment'] !== 'BFPI') {
-            return back()->with('error', 'The Excel and Word layout is currently available for BFPI assessment results.');
+        $assessment = ($filters['assessment'] ?? '') ?: 'BFPI';
+        $psychologicalTests = ['dass21', 'phq9', 'gad7'];
+        $testForLabel = ['DASS-21' => 'dass21', 'PHQ-9' => 'phq9', 'GAD-7' => 'gad7'];
+        if (!in_array($assessment, ['BFPI', 'Career Test', 'Psychological Test', ...array_keys($testForLabel)], true)) {
+            return back()->with('error', 'Select BFPI, Career Test, or Psychological Test before exporting.');
         }
 
         $query = GuidanceAppointment::query()->with('response')->whereHas('response');
         if (!empty($filters['batch_id'])) $query->where(fn ($q) => $q->where('batch_id', $filters['batch_id'])->orWhere('source_batch_id', $filters['batch_id']));
         if (!empty($filters['date_from'])) $query->whereHas('response', fn ($q) => $q->whereDate('created_at', '>=', $filters['date_from']));
         if (!empty($filters['date_to'])) $query->whereHas('response', fn ($q) => $q->whereDate('created_at', '<=', $filters['date_to']));
+
+        if ($assessment !== 'BFPI') {
+            return $this->exportGeneralAssessmentSummary($query->get(), $assessment, $testForLabel, $psychologicalTests, $format);
+        }
 
         $rows = [];
         foreach ($query->get() as $appointment) {
@@ -191,6 +198,63 @@ class AnalyticsController extends Controller
             'Very Low' => 'VL',
             default => $interpretation ?: '—',
         };
+    }
+
+    private function exportGeneralAssessmentSummary(iterable $appointments, string $assessment, array $testForLabel, array $psychologicalTests, string $format)
+    {
+        $rows = [];
+        foreach ($appointments as $appointment) {
+            $summaries = $appointment->response->testSummaries();
+            $name = trim(implode(' ', array_filter([$appointment->first_name, $appointment->middle_name, $appointment->last_name]))) ?: '—';
+            $date = $appointment->response->created_at?->timezone('Asia/Manila')->format('M d, Y') ?? '—';
+
+            if ($assessment === 'Career Test') {
+                $summary = $summaries['career'] ?? null;
+                if (!$summary) continue;
+                $rows[] = [count($rows) + 1, $name, $this->assessmentSummaryValues($summary['scores'] ?? []), $this->assessmentSummaryValues($summary['interpretation'] ?? []), $date];
+                continue;
+            }
+
+            $tests = $assessment === 'Psychological Test' ? $psychologicalTests : [$testForLabel[$assessment]];
+            $scoreParts = [];
+            $interpretationParts = [];
+            foreach ($tests as $test) {
+                if (!isset($summaries[$test])) continue;
+                $label = GuidanceTestScoringService::LABELS[$test] ?? strtoupper($test);
+                $scoreParts[] = $label.': '.$this->assessmentSummaryValues($summaries[$test]['scores'] ?? []);
+                $interpretationParts[] = $label.': '.$this->assessmentSummaryValues($summaries[$test]['interpretation'] ?? []);
+            }
+            if ($scoreParts === []) continue;
+            $rows[] = [count($rows) + 1, $name, implode(' | ', $scoreParts), implode(' | ', $interpretationParts), $date];
+        }
+
+        $titles = [
+            'Career Test' => 'CAREER TEST ASSESSMENT SUMMARY',
+            'Psychological Test' => 'PSYCHOLOGICAL TEST ASSESSMENT SUMMARY',
+            'DASS-21' => 'DASS-21 ASSESSMENT SUMMARY',
+            'PHQ-9' => 'PHQ-9 ASSESSMENT SUMMARY',
+            'GAD-7' => 'GAD-7 ASSESSMENT SUMMARY',
+        ];
+        $title = $titles[$assessment];
+        $generatedAt = now()->timezone('Asia/Manila')->format('m/d/Y');
+        $bytes = app(\App\Services\AssessmentSummaryExportService::class)->renderGeneral($generatedAt, $title, $rows, $format);
+        $mime = $format === 'xlsx'
+            ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+        return response($bytes, 200, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'attachment; filename="'.\Illuminate\Support\Str::slug($assessment).'-assessment-summary-'.now()->format('Y-m-d').'.'.$format.'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    private function assessmentSummaryValues(array $values): string
+    {
+        return collect($values)
+            ->reject(fn ($value, $key) => in_array($key, ['review', 'instrument_key'], true))
+            ->map(fn ($value, $key) => ucfirst(str_replace('_', ' ', (string) $key)).': '.$value)
+            ->join(' · ');
     }
 
     /**
@@ -236,7 +300,9 @@ class AnalyticsController extends Controller
                 $label = ['dass21' => 'DASS-21', 'phq9' => 'PHQ-9', 'gad7' => 'GAD-7', 'bfpi' => 'BFPI', 'career' => 'Career Test'][$test]
                     ?? (GuidanceTestScoringService::LABELS[$test] ?? strtoupper($test));
                 $assessmentOptions[$label] = $label;
-                if (!empty($summaryFilters['assessment']) && $summaryFilters['assessment'] !== $label) continue;
+                $selectedAssessment = $summaryFilters['assessment'] ?? '';
+                if ($selectedAssessment === 'Psychological Test' && !in_array($label, ['DASS-21', 'PHQ-9', 'GAD-7'], true)) continue;
+                if ($selectedAssessment !== '' && $selectedAssessment !== 'Psychological Test' && $selectedAssessment !== $label) continue;
                 $scores = $result['scores'] ?? [];
                 $interpretations = $result['interpretation'] ?? [];
                 unset($interpretations['review'], $interpretations['top_traits']);
@@ -248,6 +314,7 @@ class AnalyticsController extends Controller
                 ];
             }
         }
+        $assessmentOptions['Psychological Test'] = 'Psychological Test';
         ksort($assessmentGroups);
         $profiler = new \App\Support\AnalyticsProfiler();
         $profiler->measure('expire_sessions', fn () => app(GuidanceAssessmentSessionService::class)->expireDue());

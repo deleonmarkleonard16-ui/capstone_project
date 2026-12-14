@@ -17,11 +17,12 @@
             <div class="mb-3">
                 <label class="form-label fw-bold" for="eval-interpretation-{{ $appointment->getKey() }}">III. Interpretation</label>
                 @php
-                    $savedInterpretation = $appointment->interpretationText() ?? $appointment->interpretation;
-                    $oldInterpretation = old('interpretation', $savedInterpretation);
+                    $defaultInterpretation = $appointment->interpretationText()
+                        ?? implode("\n\n", $appointment->interpretationOptions());
+                    $oldInterpretation = old('interpretation', $defaultInterpretation);
                     $interpretationValue = $appointment->interpretationOptions()[$oldInterpretation] ?? $oldInterpretation;
                 @endphp
-                <textarea class="form-control @error('interpretation') is-invalid @enderror" id="eval-interpretation-{{ $appointment->getKey() }}" name="interpretation" rows="4" maxlength="5000" data-psychological-interpretation placeholder="Enter or edit the interpretation">{{ $interpretationValue }}</textarea>
+                <textarea class="form-control @error('interpretation') is-invalid @enderror" id="eval-interpretation-{{ $appointment->getKey() }}" name="interpretation" rows="10" maxlength="5000" data-psychological-interpretation placeholder="Edit the interpretation as needed">{{ $interpretationValue }}</textarea>
                 @error('interpretation')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             @endif

@@ -15,7 +15,7 @@ class PsychologicalReportService
         'Stress' => 'Difficulty relaxing, nervous arousal, tends to get upset / agitated easily, irritable / over-reactive and impatient',
     ];
     public const RECOMMENDATIONS = ['Fit for deployment', 'Fit for deployment with Reservation', 'For Counseling'];
-    public const NOTE = 'NOTE: Should you wish to further understand the descriptions of the above remarks, you are advised to see the Psychometrician/Guidance Director/Psychologist.';
+    public const NOTE = 'NOTE: Should you wish to further understand the descriptions of the above remarks, you are advised to see the Guidance Counselor/Guidance Designate.';
 
     public function build(GuidanceAppointment $appointment): array
     {

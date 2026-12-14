@@ -19,6 +19,22 @@ h3 { font-size: 8px; margin: 2mm 0 .5mm; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .profile td { width: 50%; padding: 2px 4px 2px 0; vertical-align: top; }
 .field { border-bottom: 1px solid #555; overflow-wrap: break-word; }
+.personality-title { text-align: center; font-size: 16px; margin: 0 0 5mm; }
+.personality-summary { border-top: 3px double #222; }
+.personality-summary h3 { font-size: 12px; margin: 2mm 0 1mm; border-bottom: 1px solid #222; padding-bottom: 1mm; }
+.personality-matrix { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.personality-matrix th, .personality-matrix td { border: 1px solid #222; padding: 2mm 1.5mm; vertical-align: middle; }
+.personality-matrix thead th { text-align: center; font-weight: normal; }
+.personality-matrix thead th:first-child { width: 19%; text-align: left; }
+.personality-matrix thead th:nth-child(2), .personality-matrix .personality-description { width: 25%; }
+.personality-matrix thead th:nth-child(n+3):nth-child(-n+7) { width: 4.5%; }
+.personality-matrix thead th:last-child { width: 33.5%; }
+.personality-matrix tbody th { font-weight: normal; text-align: left; font-size: 9px; }
+.personality-description { font-size: 8px; font-style: italic; }
+.personality-rating { width: 4.5%; text-align: center; font-size: 15px; padding: 1mm !important; }
+.personality-legend { font-size: 9px; margin: 3mm 0; white-space: nowrap; }
+.personality-remarks p { font-size: 10px; }
+.personality-note { font-size: 9px; margin-top: 5mm; }
 .matrix th, .matrix td { border: 1px solid #222; padding: 2px 3px; vertical-align: middle; }
 .matrix .scale { width: 43%; text-align: left; }
 .career-matrix thead th:nth-child(1) { width: 24%; }

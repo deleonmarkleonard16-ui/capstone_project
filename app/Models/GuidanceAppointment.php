@@ -72,10 +72,18 @@ class GuidanceAppointment extends Model
             default => "Psychological assessment responses are recorded for counselor review. Interpret the screening results together with the student's interview and current concerns.",
         };
     }
+    public function isPersonality(): bool
+    {
+        return $this->test_category === 'personality'
+            || $this->test_type === 'bfpi'
+            || in_array('bfpi', $this->testTypes(), true);
+    }
+
     public function evaluationIsComplete(): bool
     {
         return $this->reviewed_at !== null && $this->reviewed_by !== null
-            && trim((string) $this->remarks) !== '' && trim((string) $this->recommendations) !== ''
+            && trim((string) $this->remarks) !== ''
+            && ($this->isPersonality() || trim((string) $this->recommendations) !== '')
             && isset(self::ADMINISTERED_BY_OPTIONS[$this->administered_by])
             && ($this->test_category !== 'psychological' || trim((string) $this->interpretationText()) !== '');
     }

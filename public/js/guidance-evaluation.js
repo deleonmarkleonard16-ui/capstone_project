@@ -36,12 +36,13 @@
         const remarks = form.querySelector('[name="remarks"]');
         const interpretation = form.querySelector('[name="interpretation"]');
         const administeredBy = form.querySelector('[name="administered_by"]');
+        const recommendationInputs = form.querySelectorAll('[name="recommendations"]');
         const recommendation = form.querySelector('[name="recommendations"]:checked');
         let invalid;
         if (interpretation && !interpretation.value) invalid = interpretation;
         else if (administeredBy && !administeredBy.value) invalid = administeredBy;
         else if (!remarks?.value.trim()) invalid = remarks;
-        else if (!recommendation) invalid = form.querySelector('[name="recommendations"]');
+        else if (recommendationInputs.length > 0 && !recommendation) invalid = recommendationInputs[0];
         else if (!confirmation?.checked) invalid = confirmation;
         if (invalid) {
             event.preventDefault();

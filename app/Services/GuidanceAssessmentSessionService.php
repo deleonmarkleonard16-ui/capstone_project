@@ -231,8 +231,8 @@ class GuidanceAssessmentSessionService
         if (($appointment->test_category ?? $appointment->test_type) === 'career') {
             $topTraits = $summaries['career']['interpretation']['top_traits'] ?? 'RIASEC';
             $defaultRec = 'Recommended for tracks aligned with ' . $topTraits;
-        } elseif (in_array(($appointment->test_category ?? $appointment->test_type), ['personality', 'bfpi'], true)) {
-            $defaultRec = 'Normal Personality Profile';
+        } elseif ($appointment->isPersonality()) {
+            $defaultRec = null;
         } else {
             $levels = [];
             foreach (['depression', 'anxiety', 'stress'] as $s) {
@@ -257,7 +257,7 @@ class GuidanceAssessmentSessionService
             'is_archived' => false,
             'archived_at' => null,
             'remarks' => $appointment->remarks ?: $defaultRemarks,
-            'recommendations' => $appointment->recommendations ?: $defaultRec,
+            'recommendations' => $appointment->isPersonality() ? null : ($appointment->recommendations ?: $defaultRec),
         ]);
 
         $appointment->qrCode()->update(['is_active' => false]);

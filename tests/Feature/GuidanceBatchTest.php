@@ -326,6 +326,7 @@ class GuidanceBatchTest extends TestCase
         $this->postJson(route('guidance.start', $token))->assertJsonPath('remaining_seconds', 600);
         $this->submitGuidanceSections($token, ['bfpi' => [1 => 5, 2 => 1]])->assertJsonPath('status', 'Under review');
         $this->assertEquals(5, $appointment->fresh()->response->score_summary['tests']['bfpi']['scores']['Example']);
+        $this->assertNull($appointment->fresh()->recommendations);
     }
 
     public function test_flexible_csv_import_handles_spaces_aliases_delimiters_and_excel_artifacts(): void

@@ -167,6 +167,7 @@ class AdminGuidanceController extends Controller
 
             abort_if($locked->is_archived || $locked->archived_at, 409, 'Archived assessment evaluations are read-only.');
 
+            $isPersonality = $locked->isPersonality();
             $finalizing = in_array($data['action'], ['archive', 'complete_and_archive'], true);
             abort_if($locked->batch_id && $finalizing, 409,
                 'Batch assessments are archived together after staff completes the batch review.');
@@ -185,10 +186,12 @@ class AdminGuidanceController extends Controller
                         ? 'required|string|max:5000'
                         : 'nullable',
                     'administered_by' => ['required', 'string', Rule::in(array_keys(GuidanceAppointment::ADMINISTERED_BY_OPTIONS))],
-                    'recommendations' => 'required|string|max:500',
+                    'recommendations' => $isPersonality ? 'nullable' : 'required|string|max:500',
                     'review_confirmed' => 'accepted',
                 ], [
-                    'review_confirmed.accepted' => 'Confirm that you reviewed the results, remarks, and recommendation before finalizing evaluation.',
+                    'review_confirmed.accepted' => $isPersonality
+                        ? 'Confirm that you reviewed the results and remarks before finalizing evaluation.'
+                        : 'Confirm that you reviewed the results, remarks, and recommendation before finalizing evaluation.',
                 ])->validate();
             }
 
@@ -196,7 +199,9 @@ class AdminGuidanceController extends Controller
                 'remarks' => array_key_exists('remarks', $data) ? $data['remarks'] : $locked->remarks,
                 'interpretation' => array_key_exists('interpretation', $data) ? $data['interpretation'] : $locked->interpretation,
                 'administered_by' => array_key_exists('administered_by', $data) ? $data['administered_by'] : $locked->administered_by,
-                'recommendations' => array_key_exists('recommendations', $data) ? $data['recommendations'] : $locked->recommendations,
+                'recommendations' => $isPersonality
+                    ? null
+                    : (array_key_exists('recommendations', $data) ? $data['recommendations'] : $locked->recommendations),
                 'reviewed_by' => $request->user()->id,
             ];
             if ($data['action'] !== 'move_to_review') $update['reviewed_at'] = $request->boolean('review_confirmed') ? now() : null;
@@ -246,7 +251,11 @@ class AdminGuidanceController extends Controller
 
         $isArchived = in_array($data['action'], ['archive', 'complete_and_archive'], true);
         $movedToReview = $data['action'] === 'move_to_review';
-        $message = $isArchived ? 'Evaluation finalized and record moved to Module Archives.' : ($movedToReview ? 'Assessment moved to Under Review.' : 'Remarks and recommendations saved successfully.');
+        $message = $isArchived
+            ? 'Evaluation finalized and record moved to Module Archives.'
+            : ($movedToReview
+                ? 'Assessment moved to Under Review.'
+                : ($appointment->isPersonality() ? 'Remarks saved successfully.' : 'Remarks and recommendations saved successfully.'));
 
         if ($request->expectsJson() || $request->ajax() || $request->wantsJson()) {
             return response()->json([

@@ -35,6 +35,23 @@ const path = require('node:path');
         assert.equal(saved.action, 'complete_and_archive');
         assert.equal(saved.review_confirmed, '1');
         assert.equal(saved.recommendations, 'For Counseling');
+
+        // Personality (BFPI) forms have no recommendation field and still validate confirmation.
+        const personalityForm = `<form data-evaluation-form><textarea name="remarks" aria-label="Remarks"></textarea><label><input type="checkbox" name="review_confirmed" value="1">Confirm review</label><ul><li data-evaluation-check="remarks"></li><li data-evaluation-check="confirmation"></li></ul><button name="action" value="save" formnovalidate>Save Remarks</button><button name="action" value="complete_and_archive">Archive</button></form>`;
+        await page.evaluate(markup => {
+            document.getElementById('review-body').innerHTML = markup;
+            window.submissions = [];
+            document.querySelector('form').addEventListener('submit', event => {
+                event.preventDefault();
+                window.submissions.push(Object.fromEntries(new FormData(event.target, event.submitter)));
+            });
+        }, personalityForm);
+        await page.getByLabel('Remarks', {exact: true}).fill('Personality profile reviewed.');
+        await page.getByRole('button', {name: 'Archive', exact: true}).click();
+        assert.equal(await page.evaluate(() => window.submissions.length), 0, 'personality archiving still requires confirmation');
+        await page.getByLabel('Confirm review').check();
+        await page.getByRole('button', {name: 'Archive', exact: true}).click();
+        assert.equal(await page.evaluate(() => window.submissions.length), 1, 'personality archiving succeeds without recommendations');
         assert.deepEqual(errors, []);
         console.log('PASS evaluation checklist: dynamic modal forms, incomplete archive prevention, draft saves, explicit confirmation, and submitter preservation.');
     } finally {

@@ -278,6 +278,7 @@
                 }
             @endphp
         </section>
+        @php $isPersonality = $appointment->isPersonality(); @endphp
         <div class="mt-4 pt-4 border-top">
             @if($appointment->status === 'Under review' && !$appointment->is_archived && !$appointment->archived_at)
                 @include('guidance.partials.counselor-evaluation')
@@ -285,9 +286,9 @@
                     @if($appointment->administeredByName())<div class="mb-2"><strong>Administered By:</strong> {{ $appointment->administeredByName() }}</div>@endif
                     <div class="mb-2"><strong>Interpreted By:</strong> {{ \App\Models\GuidanceSetting::valueOf('counselor_name') ?: 'Licensed Guidance Counselor, PRC License / Guidance Office Seal' }}</div>
                     @if($appointment->interpretationText())<div class="mb-2"><strong>Interpretation:</strong> {{ $appointment->interpretationText() }}</div>@endif
-                    <h4 class="h6 fw-bold">Counselor Remarks &amp; Recommendations:</h4>
+                    <h4 class="h6 fw-bold">{{ $isPersonality ? 'Counselor Remarks:' : 'Counselor Remarks & Recommendations:' }}</h4>
                     <div style="white-space: pre-line;">{{ $appointment->remarks }}</div>
-                    @if(filled($appointment->recommendations))
+                    @if(!$isPersonality && filled($appointment->recommendations))
                         <div><strong>Recommendation:</strong> {{ $appointment->recommendations }}</div>
                     @endif
                 </div>
@@ -296,11 +297,11 @@
                 @endif
             @else
             <div class="d-flex justify-content-between align-items-center gap-3 mb-2">
-                <h4 class="h6 fw-bold mb-0">Counselor Remarks &amp; Recommendations:</h4>
+                <h4 class="h6 fw-bold mb-0">{{ $isPersonality ? 'Counselor Remarks:' : 'Counselor Remarks & Recommendations:' }}</h4>
                 @unless($appointment->is_archived || $appointment->archived_at)
                 <button class="btn btn-sm btn-outline-primary no-print" type="button"
                         data-bs-toggle="collapse" data-bs-target="#counselor-remarks-form"
-                        aria-expanded="{{ $errors->hasAny(['interpretation', 'remarks', 'recommendations']) ? 'true' : 'false' }}"
+                        aria-expanded="{{ $errors->hasAny($isPersonality ? ['administered_by', 'remarks'] : ['interpretation', 'remarks', 'recommendations']) ? 'true' : 'false' }}"
                         aria-controls="counselor-remarks-form">
                     <i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Edit remarks
                 </button>
@@ -312,7 +313,7 @@
             @endif
 
             <div class="border rounded p-3 bg-light mb-3" style="min-height: 80px;">
-                @if($appointment->administeredByName() || $appointment->interpretationText() || filled($appointment->remarks) || filled($appointment->recommendations))
+                @if($appointment->administeredByName() || $appointment->interpretationText() || filled($appointment->remarks) || (!$isPersonality && filled($appointment->recommendations)))
                     @if($appointment->administeredByName())
                         <div class="mb-2"><strong>Administered By:</strong> {{ $appointment->administeredByName() }}</div>
                     @endif
@@ -323,7 +324,7 @@
                     @if(filled($appointment->remarks))
                         <div class="mb-2" style="white-space: pre-line;">{{ $appointment->remarks }}</div>
                     @endif
-                    @if(filled($appointment->recommendations))
+                    @if(!$isPersonality && filled($appointment->recommendations))
                         <div><strong>Recommendation:</strong> <span style="white-space: pre-line;">{{ $appointment->recommendations }}</span></div>
                     @endif
                 @else
@@ -332,7 +333,7 @@
             </div>
 
             @unless($appointment->is_archived || $appointment->archived_at)
-            <div id="counselor-remarks-form" class="collapse {{ $errors->hasAny(['administered_by', 'interpretation', 'remarks', 'recommendations']) ? 'show' : '' }} no-print mb-4">
+            <div id="counselor-remarks-form" class="collapse {{ $errors->hasAny($isPersonality ? ['administered_by', 'remarks'] : ['administered_by', 'interpretation', 'remarks', 'recommendations']) ? 'show' : '' }} no-print mb-4">
                 <form method="POST" action="{{ route(auth()->user()->role.'.guidance-appointments.evaluate', $appointment) }}" class="border rounded p-3">
                     @csrf
                     <input type="hidden" name="action" value="save">
@@ -365,6 +366,7 @@
                                   placeholder="Add clinical notes, observations, or follow-up details...">{{ old('remarks', $appointment->remarks) }}</textarea>
                         @error('remarks')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
+                    @unless($isPersonality)
                     <div class="mb-3">
                         <label for="counselor-recommendations" class="form-label fw-semibold">Recommendation</label>
                         <textarea id="counselor-recommendations" name="recommendations" rows="2" maxlength="500"
@@ -372,6 +374,7 @@
                                   placeholder="Add the recommended action or disposition...">{{ old('recommendations', $appointment->recommendations) }}</textarea>
                         @error('recommendations')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
+                    @endunless
                     <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#counselor-remarks-form">Cancel</button>
                         <button type="submit" class="btn btn-primary">Save remarks</button>

@@ -37,7 +37,13 @@
         </section>
         <section class="remarks"><h3>II. Remarks:</h3><p>{{ $remarks }}</p>@unless($complete)<p class="incomplete">Some ratings are unavailable; counselor review is required.</p>@endunless</section>
         <p class="note">Should you wish to further understand these results, please consult the Guidance Counselor/Psychologist.</p>
-        <table class="signatures"><tr><td><strong>Administered by:</strong><div class="signature-line">{{ $administeredBy }}</div>@if($administeredPosition)<div>{{ $administeredPosition }}</div>@endif</td><td><strong>Interpreted by:</strong><div class="signature-line">{{ $counselor }}</div><div>Guidance Counselor</div></td></tr></table>
+        <table class="signatures"><tr>
+            @if($administeredAndInterpretedBy ?? false)
+                <td colspan="2"><strong>Administered and Interpreted By:</strong><div class="signature-line">{{ mb_strtoupper($counselor, 'UTF-8') }}</div><div>Guidance Counselor</div></td>
+            @else
+                <td><strong>Administered by:</strong><div class="signature-line">{{ mb_strtoupper($administeredBy, 'UTF-8') }}</div>@if($administeredPosition)<div>{{ $administeredPosition }}</div>@endif</td><td><strong>Interpreted by:</strong><div class="signature-line">{{ mb_strtoupper($counselor, 'UTF-8') }}</div><div>Guidance Counselor</div></td>
+            @endif
+        </tr></table>
         <footer><strong>*NOT VALID WITHOUT UNIVERSITY SEAL</strong><p>O.R. #: {{ $orNumber }} &nbsp; Date: {{ $orDate }} &nbsp; Doc. Stamp Tax Paid</p></footer>
     </article>
     @if($autoPrint && $format === 'html')<script>window.onload = function () { window.print(); };</script>@endif

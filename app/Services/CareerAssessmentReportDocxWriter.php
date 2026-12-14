@@ -65,16 +65,24 @@ class CareerAssessmentReportDocxWriter
         $section->addText($document['recommendation']);
         $section->addText('Career interest results support educational and career exploration. Discuss the profile with the Guidance Counselor for further interpretation.', ['size' => 7], ['spaceBefore' => 75]);
 
+        $section->addTextBreak(5);
         $signatures = $section->addTable(['layout' => 'fixed', 'width' => 5000, 'unit' => 'pct']);
         $signatures->addRow(null, ['cantSplit' => true]);
-        $administered = $signatures->addCell(5100);
-        $administered->addText('Administered by:');
-        $administered->addText($document['administeredBy'], [], ['spaceBefore' => 120]);
-        $administered->addText($document['administeredPosition']);
-        $reviewed = $signatures->addCell(5100);
-        $reviewed->addText('Interpreted by:');
-        $reviewed->addText($document['counselor'], [], ['spaceBefore' => 120]);
-        $reviewed->addText('Guidance Counselor');
+        if ($document['administeredAndInterpretedBy'] ?? false) {
+            $combined = $signatures->addCell(10200, ['valign' => 'center']);
+            $combined->addText('Administered and Interpreted By:', ['bold' => true], ['alignment' => 'center']);
+            $combined->addText(mb_strtoupper($document['counselor'], 'UTF-8'), ['underline' => 'single'], ['alignment' => 'center', 'spaceBefore' => 360]);
+            $combined->addText('Guidance Counselor', [], ['alignment' => 'center']);
+        } else {
+            $administered = $signatures->addCell(5100);
+            $administered->addText('Administered by:');
+            $administered->addText(mb_strtoupper($document['administeredBy'], 'UTF-8'), ['underline' => 'single'], ['spaceBefore' => 360]);
+            $administered->addText($document['administeredPosition']);
+            $reviewed = $signatures->addCell(5100);
+            $reviewed->addText('Interpreted by:');
+            $reviewed->addText(mb_strtoupper($document['counselor'], 'UTF-8'), ['underline' => 'single'], ['spaceBefore' => 360]);
+            $reviewed->addText('Guidance Counselor');
+        }
         $section->addText('*NOT VALID WITHOUT UNIVERSITY SEAL', ['bold' => true, 'size' => 7], ['spaceBefore' => 100]);
         $section->addText('O.R. #: '.$document['orNumber'].'    Date: '.$document['orDate'].'    Doc. Stamp Tax Paid', ['size' => 7]);
         $footer = $section->addTable(['layout' => 'fixed', 'width' => 5000, 'unit' => 'pct', 'borderSize' => 0]);

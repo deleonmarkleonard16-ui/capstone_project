@@ -35,11 +35,11 @@ class GuidanceReportController extends Controller
             $document = $isPersonality
                 ? app(PersonalityAssessmentReportService::class)->build($appointment)
                 : app(PsychologicalReportService::class)->build($appointment);
-            $document['administeredBy'] = $appointment->administeredByName() ?: $request->user()->name;
-            $document['administeredPosition'] = ! $appointment->administeredByName()
-                ? ($request->user()->roleLookup?->name ?? str((string) $request->user()->role)->headline()->toString())
-                : '';
-            $document['counselor'] = 'Noemi C. Carlos, RGC';
+            $document['administeredBy'] = mb_strtoupper($appointment->administeredByCertificateName() ?: $request->user()->name, 'UTF-8');
+            $document['administeredPosition'] = $appointment->administeredByCertificatePosition()
+                ?? ($request->user()->roleLookup?->name ?? str((string) $request->user()->role)->headline()->toString());
+            $document['counselor'] = mb_strtoupper('Noemi C. Carlos, RGC', 'UTF-8');
+            $document['administeredAndInterpretedBy'] = $appointment->administered_by === 'noemi_carlos';
             $hasScoredResult = $isPersonality
                 ? collect($document['rows'])->contains(fn ($row) => $row['selected'] !== null)
                 : collect($document['matrices'])->pluck('rows')->flatten(1)->contains(fn ($row) => $row['selected'] !== null);

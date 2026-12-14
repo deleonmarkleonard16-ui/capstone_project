@@ -83,7 +83,7 @@ class PsychologicalReportService
             'complete' => $complete,
             // Remarks: counselor-entered narrative
             'remarks' => $appointment->remarks ?: '',
-            'counselor' => GuidanceSetting::valueOf('counselor_name') ?: '',
+            'counselor' => mb_strtoupper(GuidanceSetting::valueOf('counselor_name') ?: '', 'UTF-8'),
             'orNumber' => $appointment->or_number ?: ($request?->or_number ?: $blank),
             'orDate' => ($appointment->or_date ?? $request?->or_date)?->format('F j, Y') ?? $blank,
         ];

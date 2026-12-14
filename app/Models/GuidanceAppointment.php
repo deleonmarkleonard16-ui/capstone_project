@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class GuidanceAppointment extends Model
 {
     public const ADMINISTERED_BY_OPTIONS = [
+        'noemi_carlos' => 'NOEMI C. CARLOS, RGC - Guidance Counselor',
         'jenny_mae_pascua' => 'JENNY MAE P. PASCUA, RPm - Guidance Designate',
         'regina_castillo' => 'REGINA R. CASTILLO, LPT, RGC - Guidance Designate',
     ];
@@ -117,6 +118,23 @@ class GuidanceAppointment extends Model
     public function administeredByName(): ?string
     {
         return self::ADMINISTERED_BY_OPTIONS[$this->administered_by] ?? null;
+    }
+
+    public function administeredByCertificateName(): ?string
+    {
+        $label = $this->administeredByName();
+        if ($label === null) return null;
+
+        return trim(explode(' - ', $label, 2)[0]);
+    }
+
+    public function administeredByCertificatePosition(): ?string
+    {
+        return match ($this->administered_by) {
+            'noemi_carlos' => 'Guidance Counselor',
+            'jenny_mae_pascua', 'regina_castillo' => 'Guidance Designate',
+            default => null,
+        };
     }
     public function applicant(): BelongsTo
     {

@@ -75,16 +75,24 @@ class PsychologicalReportDocxWriter
             $section->addText('Incomplete assessment: blank cells indicate unavailable results. Counselor review required.', ['size' => 8]);
         }
         $section->addText(PsychologicalReportService::NOTE, ['size' => 8], ['spaceBefore' => 100, 'spaceAfter' => 180]);
+        $section->addTextBreak(5);
         $signatures = $section->addTable(['layout' => 'fixed', 'width' => 5000, 'unit' => 'pct']);
         $signatures->addRow(null, ['cantSplit' => true]);
-        $administered = $signatures->addCell(5000);
-        $administered->addText('Administered by:');
-        $administered->addText($document['administeredBy'], [], ['spaceBefore' => 180]);
-        $administered->addText($document['administeredPosition']);
-        $reviewed = $signatures->addCell(5000);
-        $reviewed->addText('Interpreted by:');
-        $reviewed->addText($document['counselor'] ?: '____________________________', [], ['spaceBefore' => 180]);
-        $reviewed->addText('Guidance Counselor');
+        if ($document['administeredAndInterpretedBy'] ?? false) {
+            $combined = $signatures->addCell(10000, ['valign' => 'center']);
+            $combined->addText('Administered and Interpreted By:', ['bold' => true], ['alignment' => 'center']);
+            $combined->addText(mb_strtoupper($document['counselor'] ?: '____________________________', 'UTF-8'), ['underline' => 'single'], ['alignment' => 'center', 'spaceBefore' => 360]);
+            $combined->addText('Guidance Counselor', [], ['alignment' => 'center']);
+        } else {
+            $administered = $signatures->addCell(5000);
+            $administered->addText('Administered by:');
+            $administered->addText(mb_strtoupper($document['administeredBy'], 'UTF-8'), ['underline' => 'single'], ['spaceBefore' => 360]);
+            $administered->addText($document['administeredPosition']);
+            $reviewed = $signatures->addCell(5000);
+            $reviewed->addText('Interpreted by:');
+            $reviewed->addText(mb_strtoupper($document['counselor'] ?: '____________________________', 'UTF-8'), ['underline' => 'single'], ['spaceBefore' => 360]);
+            $reviewed->addText('Guidance Counselor');
+        }
         $section->addText('*NOT VALID WITHOUT UNIVERSITY SEAL', ['bold' => true, 'size' => 8], ['spaceBefore' => 100]);
         $section->addText('O.R. #: '.$document['orNumber'].'    Date: '.$document['orDate'].'    Doc. Stamp Tax Paid', ['size' => 8]);
         $footer = $section->addTable(['layout' => 'fixed', 'width' => 5000, 'unit' => 'pct', 'borderSize' => 0]);

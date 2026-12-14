@@ -41,9 +41,10 @@ h3 { page-break-after: avoid; }
 .recommendations p { margin: 2px 0; }
 .remarks p { margin: 1px 0; font-size: 8px; line-height: 1.1; }
 .note, .incomplete { font-size: 8px; }
-.signatures { margin: 6px 0 3px; }
+.signatures { margin: 28mm 0 3px; }
 .signatures td { width: 50%; padding-right: 24px; vertical-align: top; }
-.signature-line { border-bottom: 1px solid #222; min-height: 13px; padding-top: 5px; }
+.signatures td[colspan="2"] { text-align: center; }
+.signature-line { display: inline-block; width: auto; max-width: 100%; border-bottom: 1px solid #222; min-height: 13px; margin-top: 5mm; padding: 2px 0; }
 footer { font-size: 8px; margin-top: 3px; }
 footer p { margin: 2px 0 0; }
 .footer-accent { display: none; }

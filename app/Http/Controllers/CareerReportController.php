@@ -22,10 +22,11 @@ class CareerReportController extends Controller
         $fallback = route($request->user()->role.'.exports.index');
         try {
             $document = app(CareerAssessmentReportService::class)->build($appointment);
-            $document['administeredBy'] = $appointment->administeredByName() ?: $request->user()->name;
-            $document['administeredPosition'] = $appointment->administeredByName() ? '' : ($request->user()->roleLookup?->name
+            $document['administeredBy'] = mb_strtoupper($appointment->administeredByCertificateName() ?: $request->user()->name, 'UTF-8');
+            $document['administeredPosition'] = $appointment->administeredByCertificatePosition() ?? ($request->user()->roleLookup?->name
                 ?? str((string) $request->user()->role)->headline()->toString());
-            $document['counselor'] = 'Noemi C. Carlos, RGC';
+            $document['counselor'] = mb_strtoupper('Noemi C. Carlos, RGC', 'UTF-8');
+            $document['administeredAndInterpretedBy'] = $appointment->administered_by === 'noemi_carlos';
             if (! collect($document['rows'])->contains(fn (array $row): bool => $row['selected'] !== null)) {
                 return redirect($fallback)->with('error', 'A scored career assessment is required.');
             }

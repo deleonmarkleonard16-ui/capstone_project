@@ -184,11 +184,11 @@ class AnalyticsController extends Controller
     private function bfpiScoreLabel(?string $interpretation): string
     {
         return match ($interpretation) {
-            'Very High' => 'VH - Very High',
-            'High' => 'H - High',
-            'Average' => 'A - Average',
-            'Low' => 'L - Low',
-            'Very Low' => 'VL - Very Low',
+            'Very High' => 'VH',
+            'High' => 'H',
+            'Average' => 'A',
+            'Low' => 'L',
+            'Very Low' => 'VL',
             default => $interpretation ?: '—',
         };
     }

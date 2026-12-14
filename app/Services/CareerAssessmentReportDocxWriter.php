@@ -76,12 +76,12 @@ class CareerAssessmentReportDocxWriter
         } else {
             $administered = $signatures->addCell(5100);
             $administered->addText('Administered by:');
-            $administered->addText(mb_strtoupper($document['administeredBy'], 'UTF-8'), ['underline' => 'single'], ['spaceBefore' => 360]);
-            $administered->addText($document['administeredPosition']);
+            $administered->addText(mb_strtoupper($document['administeredBy'], 'UTF-8'), ['underline' => 'single'], ['alignment' => 'center', 'spaceBefore' => 360]);
+            $administered->addText($document['administeredPosition'], [], ['alignment' => 'center']);
             $reviewed = $signatures->addCell(5100);
             $reviewed->addText('Interpreted by:');
-            $reviewed->addText(mb_strtoupper($document['counselor'], 'UTF-8'), ['underline' => 'single'], ['spaceBefore' => 360]);
-            $reviewed->addText('Guidance Counselor');
+            $reviewed->addText(mb_strtoupper($document['counselor'], 'UTF-8'), ['underline' => 'single'], ['alignment' => 'center', 'spaceBefore' => 360]);
+            $reviewed->addText('Guidance Counselor', [], ['alignment' => 'center']);
         }
         $section->addText('*NOT VALID WITHOUT UNIVERSITY SEAL', ['bold' => true, 'size' => 7], ['spaceBefore' => 100]);
         $section->addText('O.R. #: '.$document['orNumber'].'    Date: '.$document['orDate'].'    Doc. Stamp Tax Paid', ['size' => 7]);

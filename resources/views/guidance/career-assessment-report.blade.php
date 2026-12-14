@@ -70,10 +70,10 @@
         <p class="note">Career interest results support educational and career exploration. Discuss the profile with the Guidance Counselor for further interpretation.</p>
         <table class="signatures"><tr>
             @if($administeredAndInterpretedBy ?? false)
-                <td colspan="2"><strong>Administered and Interpreted By:</strong><div class="signature-line">{{ mb_strtoupper($counselor, 'UTF-8') }}</div><div>Guidance Counselor</div></td>
+                <td colspan="2"><strong>Administered and Interpreted By:</strong><div class="signature-details"><div class="signature-line">{{ mb_strtoupper($counselor, 'UTF-8') }}</div><div>Guidance Counselor</div></div></td>
             @else
-                <td><strong>Administered by:</strong><div class="signature-line">{{ mb_strtoupper($administeredBy, 'UTF-8') }}</div>@if($administeredPosition)<div>{{ $administeredPosition }}</div>@endif</td>
-                <td><strong>Interpreted by:</strong><div class="signature-line">{{ mb_strtoupper($counselor, 'UTF-8') }}</div><div>Guidance Counselor</div></td>
+                <td><strong>Administered by:</strong><div class="signature-details"><div class="signature-line">{{ mb_strtoupper($administeredBy, 'UTF-8') }}</div>@if($administeredPosition)<div>{{ $administeredPosition }}</div>@endif</div></td>
+                <td><strong>Interpreted by:</strong><div class="signature-details"><div class="signature-line">{{ mb_strtoupper($counselor, 'UTF-8') }}</div><div>Guidance Counselor</div></div></td>
             @endif
         </tr></table>
         <footer><strong>*NOT VALID WITHOUT UNIVERSITY SEAL</strong><p>O.R. #: {{ $orNumber }} &nbsp; Date: {{ $orDate }} &nbsp; Doc. Stamp Tax Paid</p><div class="footer-accent">Pangasinan State University · San Carlos Campus</div></footer>

@@ -44,7 +44,7 @@
                             </td>
                             <td class="text-end">
                                 <a href="{{ route(auth()->user()->role.'.guidance-appointments.show-results', $appointment) }}" class="btn btn-sm btn-outline-success">
-                                    View Psychometric Results
+                                    View Results
                                 </a>
                             </td>
                         </tr>

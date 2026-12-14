@@ -17,13 +17,12 @@
             @if($appointment->test_category === 'psychological')
             <div class="mb-3">
                 <label class="form-label fw-bold" for="eval-interpretation-{{ $appointment->getKey() }}">III. Interpretation</label>
-                @php
-                    $defaultInterpretation = $appointment->interpretationText()
-                        ?? implode("\n\n", $appointment->interpretationOptions());
-                    $oldInterpretation = old('interpretation', $defaultInterpretation);
-                    $interpretationValue = $appointment->interpretationOptions()[$oldInterpretation] ?? $oldInterpretation;
-                @endphp
-                <textarea class="form-control @error('interpretation') is-invalid @enderror" id="eval-interpretation-{{ $appointment->getKey() }}" name="interpretation" rows="10" maxlength="5000" data-psychological-interpretation placeholder="Edit the interpretation as needed">{{ $interpretationValue }}</textarea>
+                <div class="small mb-2" aria-label="Interpretation suggestions">
+                    @foreach($appointment->interpretationOptions() as $option)
+                        <p class="mb-2">{{ $option }}</p>
+                    @endforeach
+                </div>
+                <textarea class="form-control @error('interpretation') is-invalid @enderror" id="eval-interpretation-{{ $appointment->getKey() }}" name="interpretation" rows="4" maxlength="5000" data-psychological-interpretation placeholder="Paste or enter the interpretation here">{{ old('interpretation', '') }}</textarea>
                 @error('interpretation')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             @endif

@@ -26,6 +26,7 @@ class StudentPortalController extends Controller
             $data = $request->validate([
                 'service' => ['required', Rule::in(array_keys(ServiceRequest::SERVICES))],
                 'honorific' => ['exclude_if:service,testing', 'required', Rule::in(['MR.', 'MS.'])],
+                'gender' => ['exclude_unless:service,testing', 'nullable', Rule::in(['Male', 'Female'])],
                 'first_name' => 'required|string|max:100',
                 'middle_name' => 'nullable|string|max:100',
                 'last_name' => 'required|string|max:100',
@@ -81,6 +82,12 @@ class StudentPortalController extends Controller
         }
         // student_id is a form alias; only student_number exists on the request table.
         unset($data['student_id']);
+
+        if ($data['service'] === 'testing' && empty($data['gender']) && ! empty($data['student_number'])) {
+            $data['gender'] = \App\Models\AdmissionApplicant::query()
+                ->whereRaw('UPPER(student_id) = ?', [mb_strtoupper($data['student_number'])])
+                ->value('sex');
+        }
 
         if (! empty($data['reason'])) {
             $data['purpose'] = $data['reason'] === 'Others' ? $data['other_reason'] : $data['reason'];

@@ -73,7 +73,7 @@ class GuidancePortalService
             $applicant = Applicant::create([
                 'application_number' => 'GT-'.strtoupper(bin2hex(random_bytes(12))),
                 'first_name'  => $entry->first_name, 'middle_name' => $entry->middle_name,
-                'last_name'   => $entry->last_name, 'status' => 'pending',
+                'last_name'   => $entry->last_name, 'gender' => $entry->gender, 'status' => 'pending',
             ]);
             $defaultInstrument = [
                 'psychological' => 'dass21',

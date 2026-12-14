@@ -90,6 +90,16 @@
                 </div>
                 @endforeach
 
+                <div class="full" id="testing-gender-fields" style="{{ $selectedService === 'testing' ? '' : 'display:none' }}">
+                    <label for="gender">Sex (optional)</label>
+                    <select id="gender" name="gender" {{ $selectedService === 'testing' ? '' : 'disabled' }}>
+                        <option value="">Auto-detect from student record when available</option>
+                        <option value="Male" @selected(old('gender') === 'Male')>Male</option>
+                        <option value="Female" @selected(old('gender') === 'Female')>Female</option>
+                    </select>
+                    <small class="muted">Used to show the appropriate title in the test interpretation and results.</small>
+                </div>
+
                 <div>
                     <label for="student_status">Student status</label>
                     <select id="student_status" name="student_status" onchange="handleStudentStatusToggle()" required>
@@ -336,6 +346,14 @@ function updateFields(){
         honorificFields.style.display = isDoc ? '' : 'none';
         honorific.required = isDoc;
         honorific.disabled = !isDoc;
+    }
+
+    const genderFields = document.getElementById('testing-gender-fields');
+    const gender = document.getElementById('gender');
+    if (genderFields && gender) {
+        genderFields.style.display = isTesting ? '' : 'none';
+        gender.required = false;
+        gender.disabled = !isTesting;
     }
 
     const testFields = document.getElementById('test-fields');

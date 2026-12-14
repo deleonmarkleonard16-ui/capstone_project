@@ -37,6 +37,14 @@ class DocumentExportService
         $options->set('isRemoteEnabled', false);
         $options->set('isPhpEnabled', false);
         $options->set('defaultFont', 'DejaVu Sans');
+        if (in_array($document['view'] ?? null, [
+            'guidance.psychological-report',
+            'guidance.personality-assessment-report',
+            'guidance.career-assessment-report',
+            'guidance.batches.print',
+        ], true)) {
+            $options->setDefaultMediaType('print');
+        }
         $pdf = new Dompdf($options);
         $pdf->loadHtml(view($document['view'] ?? 'exports.document', $document)->render(), 'UTF-8');
         $pdf->setPaper($document['paperSize'] ?? 'A4', $document['orientation']);

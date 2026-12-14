@@ -80,9 +80,9 @@ class PsychologicalReportDocxWriter
         $signatures->addRow(null, ['cantSplit' => true]);
         if ($document['administeredAndInterpretedBy'] ?? false) {
             $combined = $signatures->addCell(10000, ['valign' => 'center']);
-            $combined->addText('Administered and Interpreted By:', ['bold' => true], ['alignment' => 'center']);
-            $combined->addText(mb_strtoupper($document['counselor'] ?: '____________________________', 'UTF-8'), ['underline' => 'single'], ['alignment' => 'center', 'spaceBefore' => 360]);
-            $combined->addText('Guidance Counselor', [], ['alignment' => 'center']);
+            $combined->addText('Administered and Interpreted By:', ['bold' => true]);
+            $combined->addText(mb_strtoupper($document['counselor'] ?: '____________________________', 'UTF-8'), ['underline' => 'single'], ['spaceBefore' => 360]);
+            $combined->addText('Guidance Counselor');
         } else {
             $administered = $signatures->addCell(5000);
             $administered->addText('Administered by:');
@@ -93,6 +93,7 @@ class PsychologicalReportDocxWriter
             $reviewed->addText(mb_strtoupper($document['counselor'] ?: '____________________________', 'UTF-8'), ['underline' => 'single'], ['alignment' => 'center', 'spaceBefore' => 360]);
             $reviewed->addText('Guidance Counselor', [], ['alignment' => 'center']);
         }
+        $section->addTextBreak(5);
         $section->addText('*NOT VALID WITHOUT UNIVERSITY SEAL', ['bold' => true, 'size' => 8], ['spaceBefore' => 100]);
         $section->addText('O.R. #: '.$document['orNumber'].'    Date: '.$document['orDate'].'    Doc. Stamp Tax Paid', ['size' => 8]);
         $footer = $section->addTable(['layout' => 'fixed', 'width' => 5000, 'unit' => 'pct', 'borderSize' => 0]);

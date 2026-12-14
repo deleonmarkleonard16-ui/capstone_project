@@ -60,7 +60,7 @@ h3 { page-break-after: avoid; }
 .signatures { margin: 28mm 0 3px; }
 .signatures td { width: 50%; padding-right: 24px; vertical-align: top; }
 .signatures td > strong { display: block; }
-.signatures td[colspan="2"] { text-align: center; }
+.signatures td[colspan="2"] { text-align: left; }
 .signature-details { display: inline-block; text-align: center; }
 .signature-line { display: inline-block; width: auto; max-width: 100%; border-bottom: 1px solid #222; min-height: 13px; margin-top: 5mm; padding: 2px 0; }
 footer { font-size: 8px; margin-top: 3px; }
@@ -78,4 +78,5 @@ footer p { margin: 2px 0 0; }
     .no-print { display: none !important; }
     body { margin: 0; }
     .assessment-report { max-width: none; margin: 0; }
+    footer { position: fixed; left: 13mm; right: 13mm; bottom: 34mm; margin: 0; }
 }

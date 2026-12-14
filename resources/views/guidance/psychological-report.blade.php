@@ -18,7 +18,7 @@
             @endforeach
         </nav>
     @endif
-    <article class="assessment-report">
+    <article class="assessment-report psychological-report">
         <header class="letterhead">
             <div class="letterhead-copy">
                 <span class="republic">Republic of the Philippines</span>
@@ -37,9 +37,9 @@
             <h3>PSYCHOLOGICAL ASSESSMENT</h3>
         </div>
         <table class="profile" aria-label="Student profile">
-            @foreach(array_chunk($fields, 2, true) as $pair)
-                <tr>@foreach($pair as $label => $value)<td><strong>{{ $label }}:</strong> <span class="field">{{ $value }}</span></td>@endforeach</tr>
-            @endforeach
+            <tr><td><strong>Name:</strong> <span class="field">{{ $fields['Name'] }}</span></td><td><strong>Test Administered:</strong> <span class="field">{{ $fields['Test Administered'] }}</span></td></tr>
+            <tr><td><strong>Sex:</strong> <span class="field">{{ $fields['Sex'] }}</span></td><td><strong>Date of Examination:</strong> <span class="field">{{ $fields['Date of Examination'] }}</span></td></tr>
+            <tr><td><strong class="course-label">Course Yr. and Section:</strong><span class="course-value"><span class="field">{{ $fields['Course Yr. and Section'] }}</span></span></td><td><strong>Purpose:</strong> <span class="field">{{ $fields['Purpose'] }}</span></td></tr>
         </table>
         @foreach($matrices as $matrix)
             <section>

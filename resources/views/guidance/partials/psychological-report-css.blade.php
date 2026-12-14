@@ -18,8 +18,8 @@ h1, h2 { font-size: 10px; margin: 1px 0; }
 h3 { font-size: 8px; margin: 2mm 0 .5mm; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .profile td { width: 50%; padding: 2px 4px 2px 0; vertical-align: top; }
-.personality-report .profile td:first-child, .career-report .profile td:first-child { padding-right: 5mm; }
-.personality-report .profile td:last-child, .career-report .profile td:last-child { padding-right: 0; padding-left: 5mm; }
+.personality-report .profile td:first-child, .career-report .profile td:first-child, .psychological-report .profile td:first-child { padding-right: 5mm; }
+.personality-report .profile td:last-child, .career-report .profile td:last-child, .psychological-report .profile td:last-child { padding-right: 0; padding-left: 5mm; }
 .profile .course-label { display: inline-block; width: 38mm; vertical-align: top; }
 .profile .course-value { display: inline-block; width: calc(100% - 38mm); vertical-align: top; }
 .field { border-bottom: 1px solid #555; overflow-wrap: break-word; }

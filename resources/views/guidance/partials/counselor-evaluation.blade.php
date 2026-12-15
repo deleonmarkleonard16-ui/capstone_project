@@ -33,9 +33,19 @@
                 </div>
                 <div id="interpretation-entry-{{ $appointment->getKey() }}" data-interpretation-entry @if(!$includeInterpretation) hidden @endif>
                     <label class="form-label" for="eval-interpretation-{{ $appointment->getKey() }}">III. Interpretation</label>
-                    <div class="small mb-2" aria-label="Interpretation suggestions">
+                    <div class="small mb-2 d-grid gap-2" aria-label="Interpretation suggestions">
                         @foreach($appointment->interpretationOptions() as $option)
-                            <p class="mb-2">{{ $option }}</p>
+                            @if(str_starts_with($option, 'PHQ-9 guidance: '))
+                                @php($phq9Guidance = substr($option, strlen('PHQ-9 guidance: ')))
+                                <div>
+                                    <p class="mb-1 fw-semibold">PHQ-9</p>
+                                    @foreach(preg_split('/(?<=[.!?])\s+/', $phq9Guidance) as $guidanceLine)
+                                        <p class="mb-1">{{ $guidanceLine }}</p>
+                                    @endforeach
+                                </div>
+                            @else
+                                <p class="mb-0">{{ $option }}</p>
+                            @endif
                         @endforeach
                     </div>
                     <textarea class="form-control @error('interpretation') is-invalid @enderror" id="eval-interpretation-{{ $appointment->getKey() }}" name="interpretation" rows="4" maxlength="5000" data-psychological-interpretation placeholder="Paste or enter the interpretation here">{{ old('interpretation', $appointment->interpretationText() ?? '') }}</textarea>

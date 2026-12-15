@@ -104,7 +104,7 @@
                 <td><strong>Interpreted by:</strong><div class="signature-details"><div class="signature-line">{{ mb_strtoupper($counselor, 'UTF-8') }}</div><div>Guidance Counselor</div></div></td>
             @endif
         </tr></table>
-        <footer><strong>*NOT VALID WITHOUT UNIVERSITY SEAL</strong><p class="educational-disclaimer"><strong><em>This result is intended for educational purposes only and should not be understood to constitute any type of diagnosis or clinical recommendation.</em></strong></p><p>O.R. #: {{ $orNumber }}</p><p>Date: {{ $orDate }}</p><p>Doc. Stamp Tax Paid</p><div class="footer-accent">Pangasinan State University · San Carlos Campus</div></footer>
+        <footer><strong>*NOT VALID WITHOUT UNIVERSITY SEAL</strong><p>O.R. #: {{ $orNumber }}</p><p>Date: {{ $orDate }}</p><p>Doc. Stamp Tax Paid</p><p class="educational-disclaimer"><strong><em>This result is intended for educational purposes only and should not be understood to constitute any type of diagnosis or clinical recommendation.</em></strong></p><div class="footer-accent">Pangasinan State University · San Carlos Campus</div></footer>
     </article>
     @if($autoPrint && $format === 'html')<script>window.onload = function() { window.print(); };</script>@endif
 @unless($embedded ?? false)

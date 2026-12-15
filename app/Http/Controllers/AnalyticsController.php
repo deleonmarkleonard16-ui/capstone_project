@@ -171,8 +171,8 @@ class AnalyticsController extends Controller
                 $this->bfpiScoreLabel($summary['interpretation']['Extraversion'] ?? null),
                 $this->bfpiScoreLabel($summary['interpretation']['Agreeableness'] ?? null),
                 $this->bfpiScoreLabel($neuroticism),
-                '',
                 in_array($neuroticism, ['Low', 'Very Low'], true) ? 'For Psychosocial Intervention' : '',
+                '',
             ];
         }
 

@@ -111,7 +111,10 @@ class GuidanceBatchController extends Controller
         $batch = $this->batch($token);
         $appointment = null;
         $identity = $request->session()->get('guidance_batch.'.$batch->getKey());
-        if ($identity && ($identity['until'] ?? 0) > time()) $appointment = $batch->appointments()->whereKey($identity['id'])->first();
+        if ($identity && ($identity['until'] ?? 0) > time()) {
+            $appointment = $batch->appointments()->whereKey($identity['id'])->first()
+                ?? $batch->makeupAppointments()->whereKey($identity['id'])->first();
+        }
         return view('guidance.batches.join', compact('batch', 'appointment'));
     }
     public function verify(Request $request, string $token, GuidanceBatchService $service)

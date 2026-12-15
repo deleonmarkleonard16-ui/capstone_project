@@ -264,6 +264,18 @@ class GuidanceBatchTest extends TestCase
         $this->post($url, ['action' => 'convert', 'appointment_id' => $appointment->getKey()])->assertRedirect();
         $this->assertNull($appointment->fresh()->batch_id);
         $this->assertEquals($batch->getKey(), $appointment->fresh()->source_batch_id);
+        $this->assertSame('Pending Payment', $appointment->fresh()->status);
+        // Existing converted entries may still carry the original Absent status.
+        $appointment->update(['status' => 'Absent']);
+        $this->post(route('guidance.batch.verify', $batch->batch_token), [
+            'student_id' => $appointment->student_id_number,
+            'first_name' => $appointment->applicant->first_name,
+            'middle_name' => $appointment->applicant->middle_name,
+            'last_name' => $appointment->applicant->last_name,
+        ])->assertRedirect();
+        $this->get(route('guidance.batch.join', $batch->batch_token))->assertOk()
+            ->assertSee('Verified:')->assertSee('This is a makeup assessment.');
+        $appointment->update(['status' => 'Pending Payment']);
         $this->get(route('staff.guidance.index'))->assertOk()->assertSee($appointment->request_code);
         $this->postJson('/api/upload-receipt', ['reference' => $appointment->request_code, 'proof' => $this->receipt()])->assertOk();
         $this->assertSame('Receipt Uploaded', $appointment->fresh()->status);

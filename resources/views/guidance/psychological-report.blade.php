@@ -63,8 +63,13 @@
 
         @php
             $hasInterpretation = filled($interpretation);
+            $hasRemarks = filled($remarks);
             $remarksSectionNumber = $hasInterpretation ? 'V' : 'IV';
-            $recommendationSectionNumber = $hasInterpretation ? 'VI' : 'V';
+            $recommendationSectionNumber = match ([$hasInterpretation, $hasRemarks]) {
+                [true, true] => 'VI',
+                [true, false], [false, true] => 'V',
+                default => 'IV',
+            };
         @endphp
         @if($interpretation)
         <section class="remarks">
@@ -74,15 +79,12 @@
         @endif
 
         {{-- Remarks follows the optional interpretation section. --}}
+        @if($hasRemarks)
         <section class="remarks">
             <h3>{{ $remarksSectionNumber }}. Remarks:</h3>
-            @if($remarks)
-                <p>{{ $remarks }}</p>
-            @else
-                <p class="field-blank">____________________________________________________________________________________</p>
-                <p class="field-blank">____________________________________________________________________________________</p>
-            @endif
+            <p>{{ $remarks }}</p>
         </section>
+        @endif
 
         {{-- Recommendation follows the remarks section. --}}
         <section class="recommendations">
@@ -102,8 +104,7 @@
                 <td><strong>Interpreted by:</strong><div class="signature-details"><div class="signature-line">{{ mb_strtoupper($counselor, 'UTF-8') }}</div><div>Guidance Counselor</div></div></td>
             @endif
         </tr></table>
-        <p class="educational-disclaimer"><strong><em>This result is intended for educational purposes only and should not be understood to constitute any type of diagnosis or clinical recommendation.</em></strong></p>
-        <footer><strong>*NOT VALID WITHOUT UNIVERSITY SEAL</strong><p>O.R. #: {{ $orNumber }}</p><p>Date: {{ $orDate }}</p><p>Doc. Stamp Tax Paid</p><div class="footer-accent">Pangasinan State University · San Carlos Campus</div></footer>
+        <footer><strong>*NOT VALID WITHOUT UNIVERSITY SEAL</strong><p class="educational-disclaimer"><strong><em>This result is intended for educational purposes only and should not be understood to constitute any type of diagnosis or clinical recommendation.</em></strong></p><p>O.R. #: {{ $orNumber }}</p><p>Date: {{ $orDate }}</p><p>Doc. Stamp Tax Paid</p><div class="footer-accent">Pangasinan State University · San Carlos Campus</div></footer>
     </article>
     @if($autoPrint && $format === 'html')<script>window.onload = function() { window.print(); };</script>@endif
 @unless($embedded ?? false)

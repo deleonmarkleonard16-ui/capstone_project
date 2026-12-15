@@ -152,7 +152,10 @@ class AdminGuidanceController extends Controller
     public function evaluate(Request $request, GuidanceAppointment $appointment)
     {
         $data = $request->validate([
-            'remarks' => 'nullable|string|max:5000',
+            'remarks' => $appointment->test_category === 'psychological' && $request->has('include_remarks')
+                ? ($request->boolean('include_remarks') ? 'required|string|max:5000' : 'nullable|string|max:5000')
+                : 'nullable|string|max:5000',
+            'include_remarks' => 'nullable|boolean',
             'include_interpretation' => 'nullable|boolean',
             'interpretation' => $appointment->test_category === 'psychological'
                 ? ($request->boolean('include_interpretation') ? 'required|string|max:5000' : 'nullable|string|max:5000')
@@ -181,7 +184,9 @@ class AdminGuidanceController extends Controller
                     'recommendations' => array_key_exists('recommendations', $data) ? $data['recommendations'] : $locked->recommendations,
                     'review_confirmed' => $request->input('review_confirmed'),
                 ], [
-                    'remarks' => 'required|string|max:5000',
+                    'remarks' => $locked->test_category === 'psychological'
+                        ? ($request->has('include_remarks') && ! $request->boolean('include_remarks') ? 'nullable|string|max:5000' : 'required|string|max:5000')
+                        : 'required|string|max:5000',
                     'interpretation' => $locked->test_category === 'psychological'
                         ? ($request->boolean('include_interpretation') ? 'required|string|max:5000' : 'nullable|string|max:5000')
                         : 'nullable',
@@ -191,12 +196,14 @@ class AdminGuidanceController extends Controller
                 ], [
                     'review_confirmed.accepted' => $isPersonality
                         ? 'Confirm that you reviewed the results and remarks before finalizing evaluation.'
-                        : 'Confirm that you reviewed the results, optional interpretation, remarks, and recommendation before finalizing evaluation.',
+                        : 'Confirm that you reviewed the results, optional interpretation and remarks, and recommendation before finalizing evaluation.',
                 ])->validate();
             }
 
             $update = [
-                'remarks' => array_key_exists('remarks', $data) ? $data['remarks'] : $locked->remarks,
+                'remarks' => $locked->test_category === 'psychological' && $request->has('include_remarks')
+                    ? ($request->boolean('include_remarks') ? ($data['remarks'] ?? null) : null)
+                    : (array_key_exists('remarks', $data) ? $data['remarks'] : $locked->remarks),
                 'interpretation' => $locked->test_category === 'psychological'
                     ? ($request->has('include_interpretation')
                         ? ($request->boolean('include_interpretation') ? ($data['interpretation'] ?? null) : null)

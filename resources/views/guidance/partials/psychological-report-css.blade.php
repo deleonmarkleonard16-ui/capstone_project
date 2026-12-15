@@ -98,3 +98,7 @@ footer p { margin: 2px 0 0; }
 
 .psychological-report .note { font-style: italic; }
 .psychological-report .educational-disclaimer { border: 1px solid #222; font-size: 8px; font-style: italic; margin: 3mm 0 2mm; padding: 2mm; }
+.psychological-report footer .educational-disclaimer strong { display: inline; margin-bottom: 0; }
+.psychological-report footer > strong { margin-bottom: 1mm; }
+.psychological-report footer p { margin: 0.5mm 0 0; line-height: 1.1; }
+.psychological-report footer p.educational-disclaimer { margin: 1mm 0; padding: 1mm 2mm; }

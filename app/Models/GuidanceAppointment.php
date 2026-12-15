@@ -83,7 +83,7 @@ class GuidanceAppointment extends Model
     public function evaluationIsComplete(): bool
     {
         return $this->reviewed_at !== null && $this->reviewed_by !== null
-            && trim((string) $this->remarks) !== ''
+            && ($this->test_category === 'psychological' || trim((string) $this->remarks) !== '')
             && ($this->isPersonality() || trim((string) $this->recommendations) !== '')
             && isset(self::ADMINISTERED_BY_OPTIONS[$this->administered_by]);
     }

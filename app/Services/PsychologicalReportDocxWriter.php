@@ -63,14 +63,16 @@ class PsychologicalReportDocxWriter
             $section->addText('IV. Interpretation:', ['bold' => true], ['spaceBefore' => 120, 'keepNext' => true]);
             $section->addText($document['interpretation'], [], ['spaceAfter' => 60]);
         }
+        $hasRemarks = filled($document['remarks'] ?? null);
         $remarksNumber = $hasInterpretation ? 'V' : 'IV';
-        $recommendationNumber = $hasInterpretation ? 'VI' : 'V';
-        $section->addText($remarksNumber.'. Remarks:', ['bold' => true], ['spaceBefore' => 120, 'keepNext' => true]);
-        if (! empty($document['remarks'])) {
+        $recommendationNumber = match ([$hasInterpretation, $hasRemarks]) {
+            [true, true] => 'VI',
+            [true, false], [false, true] => 'V',
+            default => 'IV',
+        };
+        if ($hasRemarks) {
+            $section->addText($remarksNumber.'. Remarks:', ['bold' => true], ['spaceBefore' => 120, 'keepNext' => true]);
             $section->addText($document['remarks'], [], ['spaceAfter' => 60]);
-        } else {
-            $section->addText('________________________________________________________________________', ['size' => 9], ['spaceAfter' => 40]);
-            $section->addText('________________________________________________________________________', ['size' => 9], ['spaceAfter' => 60]);
         }
         $section->addText($recommendationNumber.'. Recommendation:', ['bold' => true], ['spaceBefore' => 120, 'keepNext' => true]);
         foreach (PsychologicalReportService::RECOMMENDATIONS as $option) {

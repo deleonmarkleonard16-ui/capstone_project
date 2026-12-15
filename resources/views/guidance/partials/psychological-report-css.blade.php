@@ -92,5 +92,6 @@ footer p { margin: 2px 0 0; }
     .assessment-report { max-width: none; margin: 0; }
 }
 .psychological-report .signature-line + div { margin-top: 1mm; line-height: 1.2; }
+.psychological-report .signature-line { position: relative; top: -2mm; }
 .psychological-report footer { margin-top: 5mm; }
 .psychological-report footer p { margin-top: 1.5mm; }

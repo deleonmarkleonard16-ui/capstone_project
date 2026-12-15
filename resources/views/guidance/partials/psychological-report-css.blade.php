@@ -95,3 +95,6 @@ footer p { margin: 2px 0 0; }
 .psychological-report .signature-line { position: relative; top: -2mm; }
 .psychological-report footer { margin-top: 5mm; }
 .psychological-report footer p { margin-top: 1.5mm; }
+
+.psychological-report .note { font-style: italic; }
+.psychological-report .educational-disclaimer { border: 1px solid #222; font-size: 8px; font-style: italic; margin: 3mm 0 2mm; padding: 2mm; }

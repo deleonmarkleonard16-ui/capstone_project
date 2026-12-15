@@ -36,7 +36,19 @@
 
                         <div class="col-md-6">
                             <label for="modal_reason" class="form-label fw-semibold">Reason for Request <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="modal_reason" name="reason_for_request" value="{{ old('reason_for_request', 'Field Study / Practicum') }}" placeholder="e.g. Practicum / Field Study / OJT" required maxlength="255">
+                            <select class="form-select" id="modal_reason" name="reason_for_request" required>
+                                <option value="">Select a reason</option>
+                                @foreach([
+                                    'INTERNSHIP' => 'Internship',
+                                    'PNP APPLICATION' => 'PNP Application',
+                                    'PRACTICE TEACHING' => 'Practice Teaching',
+                                    'FIELD STUDY' => 'Field Study',
+                                    'EMPLOYMENT' => 'Employment',
+                                    'TRANSFER ENROLLMENT' => 'Transfer Enrollment',
+                                ] as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('reason_for_request') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <div class="col-md-12">

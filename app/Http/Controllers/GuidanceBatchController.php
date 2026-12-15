@@ -60,7 +60,7 @@ class GuidanceBatchController extends Controller
             'batch_name' => 'required|string|max:255',
             'course' => \App\Support\CourseCatalog::rule(),
             'year_section' => 'nullable|string|max:50',
-            'reason_for_request' => 'required|string|max:255',
+            'reason_for_request' => ['required', 'string', Rule::in(['INTERNSHIP', 'PNP APPLICATION', 'PRACTICE TEACHING', 'FIELD STUDY', 'EMPLOYMENT', 'TRANSFER ENROLLMENT'])],
             'test_type' => $module ? 'nullable|string' : ['required', Rule::in(array_values(GuidanceCategories::LABELS))],
             'roster' => 'required|file|max:2048|mimes:csv,txt'
         ]);

@@ -91,24 +91,7 @@ class GuidanceAppointment extends Model
     public function interpretationOptions(): array
     {
         $request = $this->serviceRequest;
-        $genderValue = $request?->gender ?: $this->applicant?->gender;
-        if (! $genderValue && $request?->student_number) {
-            $genderValue = AdmissionApplicant::query()
-                ->whereRaw('UPPER(student_id) = ?', [mb_strtoupper(trim((string) $request->student_number))])
-                ->value('sex');
-        }
-        $gender = strtolower(trim((string) $genderValue));
-        $honorific = match (strtoupper(trim((string) ($request?->honorific ?? '')))) {
-            'MR.' => 'Mr.',
-            'MS.' => 'Mrs.',
-            default => match ($gender) {
-                'male', 'm', 'man' => 'Mr.',
-                'female', 'f', 'woman' => 'Mrs.',
-                default => '',
-            },
-        };
         $parts = array_filter([
-            $honorific,
             trim((string) ($request?->first_name ?? $this->applicant?->first_name ?? '')),
             trim((string) ($request?->middle_name ?? '')),
             trim((string) ($request?->last_name ?? $this->applicant?->last_name ?? '')),

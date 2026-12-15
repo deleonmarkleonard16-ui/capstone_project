@@ -120,7 +120,7 @@
             <h2 class="certificate-title">{{ $title }}</h2>
             <div class="certificate-body">
                 @if(str_contains(strtolower($title), 'good moral'))
-                    <p class="certificate-statement">This is to certify that <strong>{{ $certificate['honorific'] }} {{ $certificate['name'] }}</strong> is a bonafide student from this University, with the Degree in {{ $certificate['course'] }}, S.Y. {{ $certificate['academic_year'] }}.</p>
+                    <p class="certificate-statement">This is to certify that <strong>{{ $certificate['name'] }}</strong> is a bonafide student from this University, with the Degree in {{ $certificate['course'] }}, S.Y. {{ $certificate['academic_year'] }}.</p>
                     <p>Records in this office show that {{ $certificate['pronoun'] }} has never committed any unlawful activity during {{ $certificate['possessive_pronoun'] }} stay in the university and has not violated any school rules and regulations promulgated in the University's Code of Discipline. This further certifies that {{ $certificate['pronoun'] }} is known to me as a conscientious student who possesses a good moral character.</p>
                     <p>This certification is issued upon the request of <strong>{{ $certificate['requester_name'] }}</strong> for <strong>{{ strtoupper($certificate['purpose']) }}</strong> purpose only.</p>
                 @else

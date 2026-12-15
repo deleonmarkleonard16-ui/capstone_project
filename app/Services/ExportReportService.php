@@ -185,8 +185,7 @@ class ExportReportService
             foreach ($records as $r) {
                 $certificates[] = [
                     'name' => mb_strtoupper(preg_replace('/\s+/u', ' ', trim(($r->first_name ?? '').' '.($r->middle_name ?? '').' '.($r->last_name ?? '')))) ?: 'N/A',
-                    'honorific' => in_array($r->honorific, ['MR.', 'MS.'], true) ? $r->honorific : 'MR.',
-                    'requester_name' => mb_strtoupper(trim(($r->honorific ?: 'MR.').' '.($r->last_name ?? ''))),
+                    'requester_name' => mb_strtoupper(trim((string) ($r->last_name ?? ''))),
                     'pronoun' => $r->honorific === 'MS.' ? 'she' : 'he',
                     'possessive_pronoun' => $r->honorific === 'MS.' ? 'her' : 'his',
                     'student_number' => $r->student_number ?: 'N/A',

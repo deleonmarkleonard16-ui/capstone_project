@@ -62,10 +62,11 @@
         .certificate-statement { line-height: 1.6; text-indent: 10mm; }
         .certificate-issued { margin-top: 18mm !important; text-indent: 10mm; }
         .certificate-signature { width: 45%; margin: 18mm 0 0 auto; text-align: center; line-height: 1.25; }
-        .certificate-signature .name { font-weight: bold; text-decoration: underline; }
+        .certificate-signature .name { font-weight: bold; }
         .certificate-bottom { width: 88%; margin: 16mm auto 0; font-size: 10px; line-height: 1.35; }
         .certificate-bottom p { margin: 0 0 2mm; }
         .certificate-footer { width: 100%; margin-top: 5mm; }
+        .certificate-bottom .certificate-seal-note { transform: translateY(5mm); }
         .certificate-footer img { display: block; width: 100%; height: auto; }
         .certificate-layout-background { position: fixed; top: -9mm; left: -13mm; width: 210mm; height: 297mm; z-index: -1000; }
         @if($certificateTemplate) .certificate-brand { visibility: hidden; } @endif

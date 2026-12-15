@@ -47,9 +47,9 @@ class DocumentCertificateDocxWriter
             }
             $section->addText('Issued this '.$certificate['issued_day'].' day of '.$certificate['issued_month_year'].'.', [], ['alignment' => 'center', 'spaceBefore' => 1200, 'spaceAfter' => 1600]);
 
-            $section->addText($brand['counselor'] ?? 'NOEMI C. CARLOS, RGC', ['bold' => true, 'underline' => 'single'], ['alignment' => 'right', 'spaceAfter' => 0]);
+            $section->addText($brand['counselor'] ?? 'NOEMI C. CARLOS, RGC', ['bold' => true], ['alignment' => 'right', 'spaceAfter' => 0]);
             $section->addText('Guidance Counselor', [], ['alignment' => 'right', 'spaceAfter' => 1100]);
-            $section->addText('*Not valid without University Seal', ['italic' => true, 'size' => 8], ['spaceAfter' => 50]);
+            $section->addText('*Not valid without University Seal', ['italic' => true, 'size' => 8], ['spaceBefore' => 240, 'spaceAfter' => 200]);
             $section->addText('O.R. #: '.$certificate['or_number'].'    Date: '.$certificate['or_date'], ['size' => 8], ['spaceAfter' => 50]);
             $section->addText('Doc. Stamp Tax Paid', ['size' => 8], ['spaceAfter' => 100]);
             if (! empty($brand['footerPath'])) $section->addImage($brand['footerPath'], ['width' => 695, 'height' => 73, 'alignment' => 'center']);

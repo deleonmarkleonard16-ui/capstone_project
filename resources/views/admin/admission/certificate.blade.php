@@ -25,9 +25,10 @@
         .signatory-space { width: 48%; }
         .signatory-cell { width: 52%; text-align: center; }
         .signatory-line { height: 22px; }
-        .signatory-name { font-size: 11px; font-weight: bold; border-bottom: 1px solid #111; padding-bottom: 2px; }
+        .signatory-name { font-size: 11px; font-weight: bold; }
         .signatory-title { font-size: 9px; margin-top: 3px; }
         .verification-table { margin-top: 8px; font-size: 9px; }
+        .seal-note { transform: translateY(5mm); }
         .seal-note { font-style: italic; margin-bottom: 4px; }
         .or-item { margin-bottom: 2px; }
         .stamp-note { margin-top: 3px; font-weight: bold; }

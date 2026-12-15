@@ -7,7 +7,8 @@
     <title>{{ $title }}</title>
     <style>@include('guidance.partials.psychological-report-css')
         @page { margin-bottom: 18mm; }
-        .psychological-report .signatures { margin-top: 18mm; margin-bottom: 4mm; }
+        .psychological-report .signatures { margin-top: 12mm; margin-bottom: 4mm; }
+        .psychological-report footer { margin-top: -4mm; }
     </style>
 </head>
 <body>

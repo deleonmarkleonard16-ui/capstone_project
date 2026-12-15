@@ -52,7 +52,8 @@
         @unless($appointment->response && in_array($appointment->status, ['Under review', 'Completed'], true))
         <button type="button" class="btn btn-outline-primary btn-sm mb-2" data-guidance-review="{{ route(auth()->user()->role.'.guidance-appointments.review', $appointment) }}"><i class="bi bi-eye me-1"></i>Review Details</button><br>
         @endunless
-        @if($appointment->is_archived && $appointment->response)
+        @if(($appointment->is_archived || $appointment->archived_at) && $appointment->response)
+            <a class="btn btn-sm btn-outline-primary mb-2" href="{{ route(auth()->user()->role.'.guidance-appointments.show-results', $appointment) }}"><i class="bi bi-pencil-square me-1"></i>Edit Archived Evaluation</a><br>
             @include('guidance.partials.assessment-pdf-action')
         @elseif($appointment->response && in_array($appointment->status, ['Under review', 'Completed'], true))
             <a class="btn btn-sm btn-success" href="{{ route(auth()->user()->role.'.guidance-appointments.show-results', $appointment) }}"><i class="bi bi-file-earmark-text me-1"></i>Review Student Submission</a>

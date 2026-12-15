@@ -166,9 +166,8 @@ class AdminGuidanceController extends Controller
         DB::transaction(function () use ($request, $appointment, $data) {
             $locked = GuidanceAppointment::whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
 
-            abort_if($locked->is_archived || $locked->archived_at, 409, 'Archived assessment evaluations are read-only.');
-
             $isPersonality = $locked->isPersonality();
+            $wasArchived = $locked->is_archived || $locked->archived_at;
             $finalizing = in_array($data['action'], ['archive', 'complete_and_archive'], true);
             abort_if($locked->batch_id && $finalizing, 409,
                 'Batch assessments are archived together after staff completes the batch review.');
@@ -199,7 +198,9 @@ class AdminGuidanceController extends Controller
             $update = [
                 'remarks' => array_key_exists('remarks', $data) ? $data['remarks'] : $locked->remarks,
                 'interpretation' => $locked->test_category === 'psychological'
-                    ? ($request->boolean('include_interpretation') ? ($data['interpretation'] ?? null) : null)
+                    ? ($request->has('include_interpretation')
+                        ? ($request->boolean('include_interpretation') ? ($data['interpretation'] ?? null) : null)
+                        : (array_key_exists('interpretation', $data) ? $data['interpretation'] : $locked->interpretation))
                     : (array_key_exists('interpretation', $data) ? $data['interpretation'] : $locked->interpretation),
                 'administered_by' => array_key_exists('administered_by', $data) ? $data['administered_by'] : $locked->administered_by,
                 'recommendations' => $isPersonality
@@ -207,7 +208,11 @@ class AdminGuidanceController extends Controller
                     : (array_key_exists('recommendations', $data) ? $data['recommendations'] : $locked->recommendations),
                 'reviewed_by' => $request->user()->id,
             ];
-            if ($data['action'] !== 'move_to_review') $update['reviewed_at'] = $request->boolean('review_confirmed') ? now() : null;
+            if ($data['action'] !== 'move_to_review') {
+                $update['reviewed_at'] = $request->boolean('review_confirmed')
+                    ? now()
+                    : ($wasArchived ? $locked->reviewed_at : null);
+            }
 
             if ($data['action'] === 'move_to_review') {
                 abort_unless($locked->status === 'Terminated', 409, 'Only a terminated assessment can be moved to Under Review.');

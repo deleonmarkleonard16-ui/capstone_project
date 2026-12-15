@@ -1,12 +1,13 @@
-@if($appointment->status === 'Under review' && !$appointment->is_archived && !$appointment->archived_at)
+@php($archivedEvaluation = $appointment->is_archived || $appointment->archived_at)
+@if(($appointment->status === 'Under review' && !$archivedEvaluation) || $archivedEvaluation)
     @php
         $isPersonality = $appointment->isPersonality();
         $includeInterpretation = old('include_interpretation', filled($appointment->interpretationText()));
     @endphp
     <section class="col-12 no-print" aria-label="Counselor evaluation">
         <hr>
-        <h3 class="h5 text-warning"><i class="bi bi-clipboard2-check me-2"></i>Counselor Evaluation</h3>
-        <p class="text-muted small">{{ $isPersonality ? "Review the student's results above, edit the remarks, then select an action." : "Review the student's results above, optionally include an interpretation, edit the remarks, choose a recommendation, then select an action." }}</p>
+        <h3 class="h5 text-warning"><i class="bi bi-clipboard2-check me-2"></i>{{ $archivedEvaluation ? 'Edit Archived Evaluation' : 'Counselor Evaluation' }}</h3>
+        <p class="text-muted small">{{ $isPersonality ? "Review the student's results above and edit the remarks." : "Review the student's results above, optionally edit the interpretation, remarks, and recommendation." }}</p>
         <form method="post"
               data-evaluation-form
               action="{{ route(auth()->user()->role.'.guidance-appointments.evaluate', $appointment) }}"
@@ -103,11 +104,11 @@
                 <button type="submit" name="action" value="save" class="btn btn-outline-primary" formnovalidate>
                     <i class="bi bi-floppy me-1"></i>{{ $isPersonality ? 'Save Remarks' : 'Save Remarks and Recommendation' }}
                 </button>
-                @unless($appointment->batch_id)
+                @if(!$archivedEvaluation && !$appointment->batch_id)
                 <button type="submit" name="action" value="complete_and_archive" class="btn btn-success">
                     <i class="bi bi-archive me-1"></i>Save &amp; Move to Archive
                 </button>
-                @endunless
+                @endif
             </div>
         </form>
     </section>

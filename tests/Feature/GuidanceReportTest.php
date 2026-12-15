@@ -290,7 +290,7 @@ class GuidanceReportTest extends TestCase
         }
     }
 
-    public function test_archived_results_are_read_only_and_reject_direct_evaluation_updates(): void
+    public function test_archived_results_remain_editable_for_every_test_category(): void
     {
         foreach (['admin', 'staff'] as $role) {
             $this->login($role);
@@ -300,31 +300,28 @@ class GuidanceReportTest extends TestCase
                     'test_category' => $category, 'is_archived' => true, 'archived_at' => now(),
                     'remarks' => 'Final counselor notes.', 'recommendations' => 'For Counseling',
                 ]);
-                $original = $appointment->fresh()->getAttributes();
                 $resultsPage = $this->get(route($role.'.guidance-appointments.show-results', $appointment))->assertOk()
                     ->assertSee('Final counselor notes.')
-                    ->assertDontSee('Edit remarks')->assertDontSee('name="remarks"', false)
-                    ->assertDontSee('name="recommendations"', false)->assertDontSee('Counselor Evaluation');
+                    ->assertSee('Edit remarks')->assertSee('name="remarks"', false);
                 if ($category === 'personality') {
                     $resultsPage->assertDontSee('For Counseling')->assertDontSee('Recommendation:');
                 } else {
-                    $resultsPage->assertSee('For Counseling');
+                    $resultsPage->assertSee('For Counseling')->assertSee('name="recommendations"', false);
                 }
-                foreach (['save', 'archive', 'complete_and_archive', 'move_to_review'] as $action) {
-                    $this->postJson(route($role.'.guidance-appointments.evaluate', $appointment), [
-                        'action' => $action, 'remarks' => 'Changed notes.', 'recommendations' => 'Changed recommendation.',
-                    ])->assertConflict();
-                    $this->assertSame($original, $appointment->fresh()->getAttributes());
-                }
+                $this->post(route($role.'.guidance-appointments.evaluate', $appointment), [
+                    'action' => 'save', 'remarks' => 'Changed notes.', 'recommendations' => 'Changed recommendation.',
+                ])->assertRedirect();
+                $this->assertSame('Changed notes.', $appointment->fresh()->remarks);
+                $this->assertSame($category === 'personality' ? null : 'Changed recommendation.', $appointment->fresh()->recommendations);
+                $this->assertTrue($appointment->fresh()->is_archived);
                 // Older archive records may have only the archive timestamp.
                 $appointment->update(['is_archived' => false, 'status' => 'Under review']);
                 $this->get(route($role.'.guidance-appointments.show-results', $appointment))->assertOk()
-                    ->assertDontSee('Edit remarks')->assertDontSee('name="remarks"', false)
-                    ->assertDontSee('Counselor Evaluation');
-                $this->postJson(route($role.'.guidance-appointments.evaluate', $appointment), [
-                    'action' => 'save', 'remarks' => '', 'recommendations' => '',
-                ])->assertConflict();
-                $this->assertSame('Final counselor notes.', $appointment->fresh()->remarks);
+                    ->assertSee('Edit remarks')->assertSee('name="remarks"', false);
+                $this->post(route($role.'.guidance-appointments.evaluate', $appointment), [
+                    'action' => 'save', 'remarks' => 'Updated legacy archive notes.',
+                ])->assertRedirect();
+                $this->assertSame('Updated legacy archive notes.', $appointment->fresh()->remarks);
             }
         }
     }

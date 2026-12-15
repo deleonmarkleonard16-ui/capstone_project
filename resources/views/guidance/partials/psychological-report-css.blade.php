@@ -66,7 +66,7 @@ h3 { page-break-after: avoid; }
 .career-report .signatures, .psychological-report .signatures { margin-top: 4mm; }
 .career-report .signature-line, .psychological-report .signature-line { margin-top: 8mm; padding: 0; border-bottom: 0; font-weight: 700; }
 .career-report .signature-line + div, .psychological-report .signature-line + div { margin-top: -2px; line-height: 1; }
-.career-report footer, .psychological-report footer { transform: translateY(15mm); }
+.career-report footer, .psychological-report footer { position: static; transform: none; margin-top: 0; }
 .signatures td > strong { display: block; }
 .signatures td[colspan="2"] { text-align: left; }
 .signature-details { display: inline-block; text-align: center; }

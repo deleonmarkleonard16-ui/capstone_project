@@ -86,9 +86,12 @@ BFPI, Career Test, and Exit Form remain unavailable until their paper instrument
 are configured in `config/guidance.php`. BFPI requires `items`, a named `subscales`
 map of one-based item numbers, and `reverse_items` (use an empty array if none).
 Reverse-scored choices use `6 - answer`. Every item must belong to a subscale.
-Means are rounded to two decimal places. The user selected **Average** for the
-overlapping 3.14–3.39 range; High therefore starts at 3.40. The exact configured
-BFPI key is included in the saved score summary for auditability.
+Means are rounded to two decimal places. Interpret each mean using the guidance
+office board: 4.20–5.00 Very High, 3.40–4.19 High, 2.60–3.39 Average,
+1.80–2.59 Low, and 1.00–1.79 Very Low. Emotional Stability in the personality
+report is derived by reversing the Neuroticism mean (6 minus the mean) and then
+applying the same bands. The exact configured BFPI key is included in the saved
+score summary for auditability.
 
 Career and Exit configuration supports an item count and integer `min`/`max`
 choices matching a paper sheet. No psychometric scoring rubric was supplied for

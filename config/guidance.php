@@ -16,8 +16,6 @@ return [
         'items'         => 44,
         'min'           => 1,
         'max'           => 5,
-        'overlap'       => 'Average',
-
         'choices' => [
             1 => 'Disagree (D)',
             2 => 'Slightly Disagree (SD)',

@@ -94,8 +94,7 @@ class GuidanceTestScoringService
             $mapped = array_merge([], ...array_values($definition['subscales']));
             if (! $mapped || array_diff($items, $mapped) || array_diff($mapped, $items)
                 || in_array([], $definition['subscales'], true)
-                || array_diff($definition['reverse_items'], $items)
-                || ! in_array($definition['overlap'], ['Average', 'High'], true)) {
+                || array_diff($definition['reverse_items'], $items)) {
                 throw ValidationException::withMessages(['test_type' => 'The BFPI subscale key is incomplete.']);
             }
             $definition += ['min' => 1, 'max' => 5];
@@ -154,7 +153,6 @@ class GuidanceTestScoringService
                 $result['interpretation'][$scale] = match (true) {
                     $mean >= 4.20 => 'Very High',
                     $mean >= 3.40 => 'High',
-                    $mean >= 3.14 => $definition['overlap'],
                     $mean >= 2.60 => 'Average',
                     $mean >= 1.80 => 'Low',
                     default => 'Very Low',

@@ -1,9 +1,12 @@
 @if($appointment->status === 'Under review' && !$appointment->is_archived && !$appointment->archived_at)
-    @php $isPersonality = $appointment->isPersonality(); @endphp
+    @php
+        $isPersonality = $appointment->isPersonality();
+        $includeInterpretation = old('include_interpretation', filled($appointment->interpretationText()));
+    @endphp
     <section class="col-12 no-print" aria-label="Counselor evaluation">
         <hr>
         <h3 class="h5 text-warning"><i class="bi bi-clipboard2-check me-2"></i>Counselor Evaluation</h3>
-        <p class="text-muted small">{{ $isPersonality ? "Review the student's results above, edit the remarks, then select an action." : "Review the student's results above, edit the interpretation and remarks, choose a recommendation, then select an action." }}</p>
+        <p class="text-muted small">{{ $isPersonality ? "Review the student's results above, edit the remarks, then select an action." : "Review the student's results above, optionally include an interpretation, edit the remarks, choose a recommendation, then select an action." }}</p>
         <form method="post"
               data-evaluation-form
               action="{{ route(auth()->user()->role.'.guidance-appointments.evaluate', $appointment) }}"
@@ -16,14 +19,25 @@
             @endif
             @if($appointment->test_category === 'psychological')
             <div class="mb-3">
-                <label class="form-label fw-bold" for="eval-interpretation-{{ $appointment->getKey() }}">III. Interpretation</label>
-                <div class="small mb-2" aria-label="Interpretation suggestions">
-                    @foreach($appointment->interpretationOptions() as $option)
-                        <p class="mb-2">{{ $option }}</p>
-                    @endforeach
+                <div class="form-check mb-2">
+                    <input type="hidden" name="include_interpretation" value="0">
+                    <input class="form-check-input" type="checkbox" name="include_interpretation" value="1"
+                           id="include-interpretation-{{ $appointment->getKey() }}" data-include-interpretation
+                           aria-controls="interpretation-entry-{{ $appointment->getKey() }}" @checked($includeInterpretation)>
+                    <label class="form-check-label fw-bold" for="include-interpretation-{{ $appointment->getKey() }}">
+                        Include III. Interpretation in report (optional)
+                    </label>
                 </div>
-                <textarea class="form-control @error('interpretation') is-invalid @enderror" id="eval-interpretation-{{ $appointment->getKey() }}" name="interpretation" rows="4" maxlength="5000" data-psychological-interpretation placeholder="Paste or enter the interpretation here">{{ old('interpretation', '') }}</textarea>
-                @error('interpretation')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <div id="interpretation-entry-{{ $appointment->getKey() }}" data-interpretation-entry @if(!$includeInterpretation) hidden @endif>
+                    <label class="form-label" for="eval-interpretation-{{ $appointment->getKey() }}">III. Interpretation</label>
+                    <div class="small mb-2" aria-label="Interpretation suggestions">
+                        @foreach($appointment->interpretationOptions() as $option)
+                            <p class="mb-2">{{ $option }}</p>
+                        @endforeach
+                    </div>
+                    <textarea class="form-control @error('interpretation') is-invalid @enderror" id="eval-interpretation-{{ $appointment->getKey() }}" name="interpretation" rows="4" maxlength="5000" data-psychological-interpretation placeholder="Paste or enter the interpretation here">{{ old('interpretation', $appointment->interpretationText() ?? '') }}</textarea>
+                    @error('interpretation')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
             </div>
             @endif
             <div class="mb-3">
@@ -38,14 +52,14 @@
             </div>
             <div class="mb-3">
                 <label class="form-label fw-bold" for="eval-remarks-{{ $appointment->getKey() }}">
-                    {{ $appointment->test_category === 'psychological' ? 'IV.' : 'III.' }} Remarks <span class="text-muted fw-normal">(Counselor notes)</span>
+                    <span data-remarks-number data-with-interpretation="IV." data-without-interpretation="III.">{{ $appointment->test_category === 'psychological' && $includeInterpretation ? 'IV.' : 'III.' }}</span> Remarks <span class="text-muted fw-normal">(Counselor notes)</span>
                 </label>
                 <textarea class="form-control" id="eval-remarks-{{ $appointment->getKey() }}" name="remarks" rows="4" maxlength="5000"
                           placeholder="Enter your clinical remarks here…">{{ old('remarks', filled($appointment->remarks) ? $appointment->remarks : $appointment->defaultEvaluationRemarks()) }}</textarea>
             </div>
             @unless($isPersonality)
             <div class="mb-3">
-                <label class="form-label fw-bold">{{ $appointment->test_category === 'psychological' ? 'V.' : 'IV.' }} Recommendation</label>
+                <label class="form-label fw-bold"><span data-recommendation-number data-with-interpretation="V." data-without-interpretation="IV.">{{ $appointment->test_category === 'psychological' && $includeInterpretation ? 'V.' : 'IV.' }}</span> Recommendation</label>
                 @if($appointment->test_category === 'psychological')
                     @foreach(\App\Services\PsychologicalReportService::RECOMMENDATIONS as $option)
                         <div class="form-check">
@@ -73,7 +87,7 @@
                 <h4 class="h6">Evaluation checklist</h4>
                 <ul class="small mb-3" aria-live="polite">
                     <li data-evaluation-check="administeredBy">Administered by: select a designate.</li>
-                    @if($appointment->test_category === 'psychological')<li data-evaluation-check="interpretation">Interpretation: enter a result.</li>@endif
+                    @if($appointment->test_category === 'psychological')<li data-evaluation-check="interpretation">Interpretation: optional, not included.</li>@endif
                     <li data-evaluation-check="remarks">Remarks: review the notes above.</li>
                     @unless($isPersonality)<li data-evaluation-check="recommendation">Recommendation: select a disposition.</li>@endunless
                     <li data-evaluation-check="confirmation">Review confirmation: pending.</li>
@@ -81,7 +95,7 @@
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="review_confirmed" value="1" id="review-confirmed-{{ $appointment->getKey() }}"
                            @checked(old('review_confirmed', $appointment->evaluationIsComplete()))>
-                    <label class="form-check-label" for="review-confirmed-{{ $appointment->getKey() }}">{{ $isPersonality ? 'I reviewed the assessment results and remarks, including any default text.' : 'I reviewed the assessment results, interpretation, remarks, and recommendation, including any default text.' }}</label>
+                    <label class="form-check-label" for="review-confirmed-{{ $appointment->getKey() }}">{{ $isPersonality ? 'I reviewed the assessment results and remarks, including any default text.' : 'I reviewed the assessment results, optional interpretation, remarks, and recommendation, including any default text.' }}</label>
                 </div>
                 <p class="small text-muted mt-2 mb-0">You can save a draft without confirmation. Complete this checklist before archiving or marking a batch assessment as reviewed.</p>
             </div>

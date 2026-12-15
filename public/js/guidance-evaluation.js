@@ -2,11 +2,19 @@
     function update(form) {
         const remarks = form.querySelector('[name="remarks"]');
         const interpretation = form.querySelector('[name="interpretation"]');
+        const includeInterpretation = form.querySelector('[name="include_interpretation"][type="checkbox"]');
+        const interpretationEntry = form.querySelector('[data-interpretation-entry]');
         const administeredBy = form.querySelector('[name="administered_by"]');
         const recommendation = form.querySelector('[name="recommendations"]:checked');
         const confirmation = form.querySelector('[name="review_confirmed"]');
+        const hasInterpretation = !!includeInterpretation?.checked;
+        if (interpretationEntry) interpretationEntry.hidden = !hasInterpretation;
+        if (interpretation) interpretation.disabled = !hasInterpretation;
+        form.querySelectorAll('[data-remarks-number], [data-recommendation-number]').forEach(label => {
+            label.textContent = hasInterpretation ? label.dataset.withInterpretation : label.dataset.withoutInterpretation;
+        });
         const checks = {
-            interpretation: `Interpretation: ${interpretation?.value ? 'selected' : 'required before finalizing'}.`,
+            interpretation: `Interpretation: ${hasInterpretation ? (interpretation?.value.trim() ? 'included' : 'enter a result or uncheck the option') : 'optional, not included'}.`,
             administeredBy: `Administered by: ${administeredBy?.value ? 'selected' : 'required before finalizing'}.`,
             remarks: `Remarks: ${remarks?.value.trim() ? 'complete' : 'required before finalizing'}.`,
             recommendation: `Recommendation: ${recommendation ? 'selected' : 'required before finalizing'}.`,
@@ -39,7 +47,8 @@
         const recommendationInputs = form.querySelectorAll('[name="recommendations"]');
         const recommendation = form.querySelector('[name="recommendations"]:checked');
         let invalid;
-        if (interpretation && !interpretation.value) invalid = interpretation;
+        const includeInterpretation = form.querySelector('[name="include_interpretation"][type="checkbox"]');
+        if (includeInterpretation?.checked && interpretation && !interpretation.value.trim()) invalid = interpretation;
         else if (administeredBy && !administeredBy.value) invalid = administeredBy;
         else if (!remarks?.value.trim()) invalid = remarks;
         else if (recommendationInputs.length > 0 && !recommendation) invalid = recommendationInputs[0];

@@ -129,7 +129,17 @@
         @if(empty($tests))
             <div class="alert alert-info">No score summary available for this appointment.</div>
         @else
-            @foreach($tests as $testKey => $testData)
+            @php
+                $rubricOrder = array_keys($tests);
+                $dassPosition = array_search('dass21', $rubricOrder, true);
+                $gadPosition = array_search('gad7', $rubricOrder, true);
+                if ($dassPosition !== false && $gadPosition !== false) {
+                    [$rubricOrder[$dassPosition], $rubricOrder[$gadPosition]] = [$rubricOrder[$gadPosition], $rubricOrder[$dassPosition]];
+                }
+                $rubricTests = [];
+                foreach ($rubricOrder as $testKey) $rubricTests[$testKey] = $tests[$testKey];
+            @endphp
+            @foreach($rubricTests as $testKey => $testData)
                 @php
                     $testLabel = \App\Services\GuidanceTestScoringService::LABELS[$testKey] ?? strtoupper($testKey);
                     $instrumentLabel = [

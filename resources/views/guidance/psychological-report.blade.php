@@ -61,7 +61,11 @@
             </section>
         @endforeach
 
-        {{-- IV. Interpretation --}}
+        @php
+            $hasInterpretation = filled($interpretation);
+            $remarksSectionNumber = $hasInterpretation ? 'V' : 'IV';
+            $recommendationSectionNumber = $hasInterpretation ? 'VI' : 'V';
+        @endphp
         @if($interpretation)
         <section class="remarks">
             <h3>IV. Interpretation:</h3>
@@ -69,9 +73,9 @@
         </section>
         @endif
 
-        {{-- V. Remarks --}}
+        {{-- Remarks follows the optional interpretation section. --}}
         <section class="remarks">
-            <h3>V. Remarks:</h3>
+            <h3>{{ $remarksSectionNumber }}. Remarks:</h3>
             @if($remarks)
                 <p>{{ $remarks }}</p>
             @else
@@ -80,9 +84,9 @@
             @endif
         </section>
 
-        {{-- VI. Recommendation --}}
+        {{-- Recommendation follows the remarks section. --}}
         <section class="recommendations">
-            <h3>VI. Recommendation:</h3>
+            <h3>{{ $recommendationSectionNumber }}. Recommendation:</h3>
             @foreach(\App\Services\PsychologicalReportService::RECOMMENDATIONS as $option)
                 <p>{{ $recommendation === $option ? '[X]' : '[ ]' }} {{ $option }}</p>
             @endforeach

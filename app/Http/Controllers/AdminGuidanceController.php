@@ -153,8 +153,9 @@ class AdminGuidanceController extends Controller
     {
         $data = $request->validate([
             'remarks' => 'nullable|string|max:5000',
+            'include_interpretation' => 'nullable|boolean',
             'interpretation' => $appointment->test_category === 'psychological'
-                ? 'nullable|string|max:5000'
+                ? ($request->boolean('include_interpretation') ? 'required|string|max:5000' : 'nullable|string|max:5000')
                 : 'nullable|string|max:40',
             'administered_by' => ['nullable', 'string', Rule::in(array_keys(GuidanceAppointment::ADMINISTERED_BY_OPTIONS))],
             'recommendations' => 'nullable|string|max:500',
@@ -183,7 +184,7 @@ class AdminGuidanceController extends Controller
                 ], [
                     'remarks' => 'required|string|max:5000',
                     'interpretation' => $locked->test_category === 'psychological'
-                        ? 'required|string|max:5000'
+                        ? ($request->boolean('include_interpretation') ? 'required|string|max:5000' : 'nullable|string|max:5000')
                         : 'nullable',
                     'administered_by' => ['required', 'string', Rule::in(array_keys(GuidanceAppointment::ADMINISTERED_BY_OPTIONS))],
                     'recommendations' => $isPersonality ? 'nullable' : 'required|string|max:500',
@@ -191,13 +192,15 @@ class AdminGuidanceController extends Controller
                 ], [
                     'review_confirmed.accepted' => $isPersonality
                         ? 'Confirm that you reviewed the results and remarks before finalizing evaluation.'
-                        : 'Confirm that you reviewed the results, remarks, and recommendation before finalizing evaluation.',
+                        : 'Confirm that you reviewed the results, optional interpretation, remarks, and recommendation before finalizing evaluation.',
                 ])->validate();
             }
 
             $update = [
                 'remarks' => array_key_exists('remarks', $data) ? $data['remarks'] : $locked->remarks,
-                'interpretation' => array_key_exists('interpretation', $data) ? $data['interpretation'] : $locked->interpretation,
+                'interpretation' => $locked->test_category === 'psychological'
+                    ? ($request->boolean('include_interpretation') ? ($data['interpretation'] ?? null) : null)
+                    : (array_key_exists('interpretation', $data) ? $data['interpretation'] : $locked->interpretation),
                 'administered_by' => array_key_exists('administered_by', $data) ? $data['administered_by'] : $locked->administered_by,
                 'recommendations' => $isPersonality
                     ? null

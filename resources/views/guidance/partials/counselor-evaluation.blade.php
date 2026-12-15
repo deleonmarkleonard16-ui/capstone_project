@@ -1,4 +1,6 @@
-@php($archivedEvaluation = $appointment->is_archived || $appointment->archived_at)
+@php
+    $archivedEvaluation = $appointment->is_archived || $appointment->archived_at;
+@endphp
 @if(($appointment->status === 'Under review' && !$archivedEvaluation) || $archivedEvaluation)
     @php
         $isPersonality = $appointment->isPersonality();

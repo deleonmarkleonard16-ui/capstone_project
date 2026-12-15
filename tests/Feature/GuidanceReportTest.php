@@ -251,7 +251,7 @@ class GuidanceReportTest extends TestCase
     {
         $defaults = [
             'psychological' => "Psychological assessment responses are recorded for counselor review. Interpret the screening results together with the student's interview and current concerns.",
-            'personality' => "The personality profile describes the student's reported traits. Discuss the identified strengths and areas for development during counselor feedback.",
+            'personality' => 'No significant manifestation of personality disorder or gross mental disturbance at the time of examination.',
             'career' => 'Interest ratings describe career preferences. Discuss courses and occupations aligned with the recorded interests; review all tied RIASEC traits.',
         ];
         foreach (['admin', 'staff'] as $role) {

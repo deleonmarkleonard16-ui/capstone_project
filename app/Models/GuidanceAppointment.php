@@ -67,7 +67,7 @@ class GuidanceAppointment extends Model
     public function defaultEvaluationRemarks(): string
     {
         return match ($this->test_category ?: $this->test_type) {
-            'personality', 'bfpi' => "The personality profile describes the student's reported traits. Discuss the identified strengths and areas for development during counselor feedback.",
+            'personality', 'bfpi' => 'No significant manifestation of personality disorder or gross mental disturbance at the time of examination.',
             'career' => 'Interest ratings describe career preferences. Discuss courses and occupations aligned with the recorded interests; review all tied RIASEC traits.',
             default => "Psychological assessment responses are recorded for counselor review. Interpret the screening results together with the student's interview and current concerns.",
         };

@@ -372,12 +372,12 @@ class AnalyticsController extends Controller
     }
 
     /**
-     * Staff remote proctoring action (Warn, Pause, Force Terminate).
+     * Staff remote proctoring action (Warn, Force Terminate).
      */
     public function proctorAction(Request $request, GuidanceAppointment $appointment, AnalyticsDashboardService $dashboardService): JsonResponse
     {
         $validated = $request->validate([
-            'action' => ['required', 'string', Rule::in(['warn', 'pause', 'force_terminate'])],
+            'action' => ['required', 'string', Rule::in(['warn', 'force_terminate'])],
             'reason' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -387,7 +387,7 @@ class AnalyticsController extends Controller
     }
 
     /**
-     * Toggle campus-wide emergency proctor override (pauses active test timers).
+     * Toggle campus-wide emergency proctor override.
      */
     public function toggleProctorOverride(Request $request, AnalyticsDashboardService $dashboardService): JsonResponse
     {
@@ -396,7 +396,7 @@ class AnalyticsController extends Controller
         return response()->json([
             'success'          => true,
             'proctoringPaused' => $isPaused,
-            'message'          => $isPaused ? 'Campus-wide emergency proctor override ENABLED. Active test timers paused.' : 'Emergency proctor override DISABLED. Timers resumed.',
+            'message'          => $isPaused ? 'Campus-wide emergency proctor override enabled.' : 'Emergency proctor override disabled.',
         ]);
     }
 

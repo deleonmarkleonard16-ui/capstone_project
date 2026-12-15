@@ -460,9 +460,6 @@
                                                 <button type="button" class="btn btn-outline-warning btn-sm" onclick="sendProctorAction({{ $locked['appointment_id'] }}, 'warn')" title="Send Warning">
                                                     <i class="bi bi-exclamation-triangle-fill me-1"></i>Warn
                                                 </button>
-                                                <button type="button" class="btn btn-outline-info btn-sm" onclick="sendProctorAction({{ $locked['appointment_id'] }}, 'pause')" title="Pause / Extend Time">
-                                                    <i class="bi bi-pause-fill me-1"></i>Pause
-                                                </button>
                                                 <button type="button" class="btn btn-danger btn-sm" onclick="sendProctorAction({{ $locked['appointment_id'] }}, 'force_terminate')" title="Force Terminate">
                                                     <i class="bi bi-x-circle-fill me-1"></i>Terminate
                                                 </button>
@@ -725,7 +722,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // ── Toggle Emergency Proctor Override ──
 async function toggleEmergencyProctorOverride() {
-    if (!await AppConfirm('Are you sure you want to toggle the campus-wide Emergency Proctor Override? This will pause/resume all active online test sessions.')) {
+    if (!await AppConfirm('Are you sure you want to toggle the campus-wide Emergency Proctor Override for active online assessments?')) {
         return;
     }
 
@@ -793,7 +790,7 @@ function quickUpdateIntervention(appointmentId, status) {
     });
 }
 
-// ── Send Proctor Remote Action (Warn, Pause, Force Terminate) ──
+// ── Send Proctor Remote Action (Warn, Force Terminate) ──
 async function sendProctorAction(appointmentId, action) {
     const actionLabel = action === 'force_terminate' ? 'FORCE TERMINATE' : action.toUpperCase();
     if (!await AppConfirm(`Are you sure you want to ${actionLabel} this examination session?`)) {

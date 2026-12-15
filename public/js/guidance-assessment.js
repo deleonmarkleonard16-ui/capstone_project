@@ -10,10 +10,9 @@
     const headers = { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value };
     const securityListeners = new AbortController();
     const securitySignal = securityListeners.signal;
-    let timerInterval, stateInterval, strikeInterval;
+    let stateInterval, strikeInterval;
     let started = form.dataset.started === 'true', sessionReady = false, finished = false, submitting = false, entering = false;
-    let deadline = performance.now() + Number(form.dataset.remaining) * 1000;
-    let currentStep = 0, saveTimer, chain = Promise.resolve(), revision = 0, savedRevision = 0, retryAfter = 0;
+    let currentStep = 0, saveTimer, chain = Promise.resolve(), revision = 0, savedRevision = 0;
 
     function notify(text) {
         message.textContent = text;
@@ -33,7 +32,7 @@
         if (finished) return;
         finished = true;
         securityListeners.abort();
-        clearInterval(timerInterval); clearInterval(stateInterval); clearInterval(strikeInterval);
+        clearInterval(stateInterval); clearInterval(strikeInterval);
         history.replaceState(null, '', location.href);
         document.documentElement.classList.remove('assessment-security-lock');
         document.getElementById('security-blackout')?.setAttribute('hidden', '');
@@ -46,7 +45,7 @@
         const exit = document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : Promise.resolve();
         if (form.dataset.complete) exit.finally(() => location.replace(form.dataset.complete));
     }
-    function applyState(data, sentAt) {
+    function applyState(data) {
         if (data.status === 'Completed' || data.status === 'Under review') { complete(); return; }
         if (Number.isInteger(data.section_index)) {
             if (data.section_index !== currentStep) {
@@ -60,18 +59,14 @@
             }
             showStep(data.section_index);
         }
-        if (Number.isFinite(Number(data.remaining_seconds))) {
-            deadline = performance.now() + Math.max(0, Number(data.remaining_seconds) * 1000 - (performance.now() - sentAt));
-        }
     }
     async function request(url, method = 'GET', answers) {
-        const sentAt = performance.now();
         const response = await fetch(url, { method, headers, cache: 'no-store',
             body: method === 'POST' && answers !== undefined ? JSON.stringify({ answers, section_index: currentStep }) : undefined });
         const data = await response.json().catch(() => ({}));
         if (response.status === 410) { complete(); return { status: 'Completed' }; }
         if (!response.ok) throw new Error(Object.values(data.errors || {}).flat().join(' ') || data.message || 'Connection unavailable. Saved answers will be retried.');
-        applyState(data, sentAt);
+        applyState(data);
         return data;
     }
     // Read checked inputs directly: FormData omits answers while the fieldset is locked.
@@ -179,31 +174,21 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }));
 
-    async function submit(timedOut = false) {
+    async function submit() {
         if (!sessionReady || submitting || finished) return;
-        if (!timedOut && (!lock.hidden || !document.fullscreenElement || document.hidden)) return pause('Resume fullscreen before submitting.');
-        if (!timedOut && !validateStep(currentStep)) return;
+        if (!lock.hidden || !document.fullscreenElement || document.hidden) return pause('Resume fullscreen before submitting.');
+        if (!validateStep(currentStep)) return;
         const snapshot = answers();
         submitting = true;
         fields.disabled = true;
-        notify(timedOut ? 'Time expired. Finalizing saved answers...' : 'Submitting answers...');
+        notify('Submitting answers...');
         try {
-            // The server finalizes saved drafts at the deadline, even when the browser was suspended.
-            const state = await enqueue(() => timedOut ? request(form.dataset.state) : request(form.getAttribute('action'), 'POST', snapshot));
+            const state = await enqueue(() => request(form.getAttribute('action'), 'POST', snapshot));
             if (state.status === 'Completed') complete();
-        } catch (error) { notify(error.message + ' Retrying is safe.'); retryAfter = performance.now() + 5000; }
+        } catch (error) { notify(error.message + ' Retrying is safe.'); }
         finally { submitting = false; if (!finished && lock.hidden) fields.disabled = false; }
     }
     form.addEventListener('submit', event => { event.preventDefault(); submit(); });
-    timerInterval = setInterval(() => {
-        if (finished) return;
-        const remaining = started ? Math.max(0, Math.ceil((deadline - performance.now()) / 1000)) : 600;
-        const display = document.getElementById('timer-display');
-        display.textContent = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
-        display.classList.toggle('text-bg-danger', remaining <= 300);
-        display.classList.toggle('text-bg-primary', remaining > 300);
-        if (started && remaining === 0 && performance.now() >= retryAfter) submit(true);
-    }, 250);
     stateInterval = setInterval(() => {
         if (!sessionReady || finished || submitting || document.hidden) return;
         save();
@@ -333,7 +318,7 @@
         totalStrikes++;
         strikeCounters[type] = (strikeCounters[type] || 0) + 1;
         const strikeNum = totalStrikes;
-        pause(reason + ' The timer continues running.');
+        pause(reason);
         showWarningModal(type, strikeNum);
         save();
         if (pendingStrikes.length < 100) {

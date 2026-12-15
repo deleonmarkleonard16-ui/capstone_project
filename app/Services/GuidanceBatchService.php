@@ -185,7 +185,7 @@ class GuidanceBatchService
                 'verified_by' => $staffId,
                 'verified_at' => $started,
                 'started_at' => $started,
-                'expires_at' => $started->copy()->addSeconds(GuidanceAssessmentSessionService::DURATION),
+                'expires_at' => null,
             ]);
         }, 3);
     }
@@ -248,7 +248,7 @@ class GuidanceBatchService
                 foreach ($appointment->testTypes() as $test) app(GuidanceTestScoringService::class)->definition($test);
                 abort_unless($appointment->hasReceipt(), 422, 'A ready student has no receipt.');
                 $appointment->qrCode()->firstOrCreate([], ['token' => bin2hex(random_bytes(32)), 'is_active' => true]);
-                $appointment->update(['status' => 'In-Progress', 'verified_by' => $staffId, 'verified_at' => $started, 'started_at' => $started, 'expires_at' => $started->copy()->addSeconds(GuidanceAssessmentSessionService::DURATION)]);
+                $appointment->update(['status' => 'In-Progress', 'verified_by' => $staffId, 'verified_at' => $started, 'started_at' => $started, 'expires_at' => null]);
             }
             $batch->update(['status' => 'In-Progress', 'started_at' => $started]);
             GuidanceBatchStarted::dispatch($batch->getKey(), $started->toIso8601String());

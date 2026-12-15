@@ -303,7 +303,7 @@ class AnalyticsDashboardService
     }
 
     /**
-     * Execute staff proctor action on a live session (warn, pause, force_terminate).
+     * Execute staff proctor action on a live session (warn, force_terminate).
      */
     public function executeProctorAction(GuidanceAppointment $appointment, string $action, ?string $reason = null): array
     {
@@ -333,21 +333,6 @@ class AnalyticsDashboardService
                 'success' => true,
                 'action'  => 'warn',
                 'message' => 'Proctor warning transmitted to the student exam page.',
-                'status'  => $appointment->status,
-            ];
-        }
-
-        if ($action === 'pause') {
-            // Toggle pause or add 10 minutes extension
-            if ($appointment->expires_at) {
-                $appointment->expires_at = $appointment->expires_at->addMinutes(10);
-                $appointment->save();
-            }
-
-            return [
-                'success' => true,
-                'action'  => 'pause',
-                'message' => 'Session timer extended by 10 minutes (proctor pause applied).',
                 'status'  => $appointment->status,
             ];
         }

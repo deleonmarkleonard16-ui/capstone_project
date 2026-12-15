@@ -10,7 +10,6 @@ body { user-select:none; -webkit-user-select:none; }
 .assessment-security-lock #assessment-content { visibility:hidden; }
 #assessment-lock .card { max-width:540px; }
 @media print { body { display:none !important; } }
-.timer-badge { font-family: monospace; letter-spacing: 1px; font-weight: bold; font-size: 1.25rem; }
 .sticky-assessment-header { position: sticky; top: 0; z-index: 1020; background: #ffffff; border-bottom: 2px solid #e2e8f0; padding: 12px 16px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
 .stepper-indicator { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
 .stepper-pill { flex: 1; height: 6px; background: #e2e8f0; border-radius: 3px; transition: background 0.3s; }
@@ -57,7 +56,6 @@ body { user-select:none; -webkit-user-select:none; }
                 <li>You must remain in <strong>Fullscreen Mode</strong> until final submission.</li>
                 <li>Security incidents are recorded and reported to the proctor.</li>
                 <li>Leaving fullscreen, switching apps, or capturing screenshots will trigger security strikes.</li>
-                <li>Each section has a <strong>10-minute countdown</strong>. The next section starts automatically when time expires.</li>
             </ul>
         </div>
         <p id="lock-message" class="text-danger fw-semibold" role="alert"></p>
@@ -70,7 +68,6 @@ body { user-select:none; -webkit-user-select:none; }
     @php
         $testTypes = $appointment->testTypes();
         $totalSteps = count($sections);
-        $remainingSeconds = $sessionState['remaining_seconds'] ?? 600;
         $applicant = $appointment->applicant;
     @endphp
 
@@ -80,10 +77,6 @@ body { user-select:none; -webkit-user-select:none; }
             <div>
                 <h2 class="h5 mb-0 fw-bold text-primary">{{ $appointment->testLabel() }}</h2>
                 <small class="text-muted">Digital Answer Sheet · Step <span id="current-step-label">1</span> of {{ $totalSteps }}</small>
-            </div>
-            <div class="d-flex align-items-center gap-2">
-                <span class="small text-muted d-none d-sm-inline">Time Remaining:</span>
-                <span id="timer-display" class="badge text-bg-primary timer-badge px-3 py-2">10:00</span>
             </div>
         </div>
 
@@ -140,7 +133,7 @@ body { user-select:none; -webkit-user-select:none; }
         @endfor
     </div>
 
-    <form id="assessment-form" action="{{ route('guidance.submit', $token) }}" data-token="{{ $token }}" data-strike-threshold="{{ \App\Models\GuidanceSetting::valueOf('strike_threshold', '3') }}" data-strikes="{{ route('guidance.log-strike') }}" data-complete="{{ route('guidance.complete', $token) }}" data-start="{{ route('guidance.start', $token) }}" data-progress="{{ route('guidance.progress', $token) }}" data-state="{{ route('guidance.state', $token) }}" data-section="{{ $appointment->section_index }}" data-remaining="{{ $remainingSeconds }}" data-started="{{ $appointment->started_at ? 'true' : 'false' }}" data-course-program="{{ $appointment->origin_course ?? $appointment->serviceRequest?->course ?? 'Not provided' }}" data-current-test-taking="{{ $appointment->categoryLabel() }}" novalidate>
+    <form id="assessment-form" action="{{ route('guidance.submit', $token) }}" data-token="{{ $token }}" data-strike-threshold="{{ \App\Models\GuidanceSetting::valueOf('strike_threshold', '3') }}" data-strikes="{{ route('guidance.log-strike') }}" data-complete="{{ route('guidance.complete', $token) }}" data-start="{{ route('guidance.start', $token) }}" data-progress="{{ route('guidance.progress', $token) }}" data-state="{{ route('guidance.state', $token) }}" data-section="{{ $appointment->section_index }}" data-started="{{ $appointment->started_at ? 'true' : 'false' }}" data-course-program="{{ $appointment->origin_course ?? $appointment->serviceRequest?->course ?? 'Not provided' }}" data-current-test-taking="{{ $appointment->categoryLabel() }}" novalidate>
         @csrf
         <fieldset id="answer-fields" disabled>
             @foreach($sections as $stepIndex => $section)

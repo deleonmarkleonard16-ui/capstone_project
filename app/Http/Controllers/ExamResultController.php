@@ -36,7 +36,6 @@ class ExamResultController extends Controller
 
     public function index(Request $request, TestSession $session): View
     {
-        $session->finalizeExpiredAnswerSheets();
         $session->load('answerKey');
 
         $search = trim((string) $request->string('search'));
@@ -59,7 +58,6 @@ class ExamResultController extends Controller
             abort(404);
         }
 
-        $session->finalizeExpiredAnswerSheets();
 
         if (! $session->isFinished()) {
             return redirect()

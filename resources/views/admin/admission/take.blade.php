@@ -56,8 +56,6 @@
         #exam-header { position: sticky; top: 0; z-index: 100; background: #ffffff; border-bottom: 2px solid #cbd5e1; padding: 12px 0; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
         #exam-header .left { font-size: 13px; color: #a8c0e8; }
         #exam-header .left strong { color: #fff; font-size: 15px; display: block; }
-        #timer { background: #1e3a7c; border-radius: 8px; padding: 8px 20px; font-size: 22px; font-weight: 800; font-family: monospace; color: #ffd700; }
-        #timer.danger { background: #7c1e1e; color: #ff6060; animation: pulse 1s infinite; }
         @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
 
         /* Admission answer sheet: one full-width item card per vertical row. */
@@ -188,7 +186,6 @@
             {{ mb_strtoupper($applicant->full_name) }} · {{ $applicant->course_choice }}
             <div>Student ID: {{ $applicant->student_id ?: $applicant->application_number }}</div>
         </div>
-        <div id="timer">00:00</div>
     </div>
 
     <div id="answered-count">Answered: <span id="ans-count">0</span> / {{ $totalItems }}</div>
@@ -264,7 +261,6 @@ const enterBtn     = document.getElementById('enter-btn');
 const lockMsg      = document.getElementById('lock-msg');
 const blackout     = document.getElementById('blackout');
 const strikeModal  = document.getElementById('strike-modal');
-const timer        = document.getElementById('timer');
 const submitBtn    = document.getElementById('submit-btn');
 const ansCount     = document.getElementById('ans-count');
 
@@ -274,10 +270,6 @@ let confirmingSubmission = false;
 let strikes        = INITIAL_STRIKES;
 let pendingIncident = false;
 let securityLockActive = false;
-const EXAM_DURATION_SECONDS = 3600; // 60-minute default
-let totalSecs      = EXAM_DURATION_SECONDS;
-let timerInterval  = null;
-let deadlineAt      = null;
 
 // ── ANSWER COLLECTION ───────────────────────────────────────
 function collectAnswers() {
@@ -303,28 +295,6 @@ function updateAnswerCount() {
 }
 
 document.getElementById('exam-form').addEventListener('change', updateAnswerCount);
-
-// ── TIMER ──────────────────────────────────────────────────
-function startTimer() {
-    // Calculate against a fixed deadline instead of counting intervals.  This
-    // prevents background-tab timer throttling from giving extra exam time.
-    deadlineAt = deadlineAt || (Date.now() + (EXAM_DURATION_SECONDS * 1000));
-
-    const tick = () => {
-        totalSecs = Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000));
-        const m = Math.floor(totalSecs / 60);
-        const s = totalSecs % 60;
-        timer.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-        timer.classList.toggle('danger', totalSecs <= 300);
-        if (totalSecs === 0 && !sending) submitExam(true);
-    };
-
-    tick();
-    timerInterval = setInterval(() => {
-        if (!started || sending) return;
-        tick();
-    }, 1000);
-}
 
 // ── BLACKOUT ───────────────────────────────────────────────
 function showBlackout() {
@@ -476,27 +446,21 @@ async function reportIncident(type) {
 }
 
 // ── SUBMIT EXAM ─────────────────────────────────────────────
-async function submitExam(timedOut = false) {
-    if (sending || !started || (!timedOut && confirmingSubmission)) return;
-    if (!timedOut && (securityLockActive || pendingIncident)) return;
-    if (!timedOut) {
-        // The in-page dialog keeps fullscreen and focus monitoring active.
-        confirmingSubmission = true;
-        let confirmed;
-        try {
-            confirmed = await AppConfirm('Are you sure you want to submit your exam? This cannot be undone.');
-        } finally {
-            confirmingSubmission = false;
-        }
-        if (!confirmed || sending || securityLockActive || pendingIncident) return;
+async function submitExam() {
+    if (sending || !started || confirmingSubmission || securityLockActive || pendingIncident) return;
+    // The in-page dialog keeps fullscreen and focus monitoring active.
+    confirmingSubmission = true;
+    let confirmed;
+    try {
+        confirmed = await AppConfirm('Are you sure you want to submit your exam? This cannot be undone.');
+    } finally {
+        confirmingSubmission = false;
     }
-
-    if (timedOut) AppConfirm.dismiss();
+    if (!confirmed || sending || securityLockActive || pendingIncident) return;
 
     sending = true;
     submitBtn.disabled = true;
     submitBtn.textContent = 'Submitting...';
-    clearInterval(timerInterval);
 
     try {
         const answers = collectAnswers();
@@ -584,7 +548,6 @@ enterBtn.addEventListener('click', async () => {
         kioskLock.classList.add('hidden');
         examShell.classList.add('visible');
         updateAnswerCount();
-        startTimer();
     } catch (err) {
         lockMsg.textContent = err.message || 'Fullscreen failed. Please use a compatible browser.';
         enterBtn.disabled = false;
@@ -601,7 +564,6 @@ async function launchKiosk() {
         kioskLock.classList.add('hidden');
         examShell.classList.add('visible');
         updateAnswerCount();
-        startTimer();
     } catch (_) {
         lockMsg.textContent = 'Your browser requires one tap to enable mandatory fullscreen mode.';
     }

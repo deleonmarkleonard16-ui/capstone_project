@@ -87,7 +87,6 @@ class AdmissionTestSeeder extends Seeder
                 'qr_token' => Str::uuid()->toString(),
                 'qr_code_path' => null,
                 'started_at' => null,
-                'duration_minutes' => 40,
                 'room' => 'Testing Room A',
                 'status' => 'scheduled',
             ]

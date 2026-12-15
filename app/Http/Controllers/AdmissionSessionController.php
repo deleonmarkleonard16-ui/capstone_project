@@ -688,7 +688,6 @@ class AdmissionSessionController extends Controller
                 'is_in_progress' => $session->isInProgress(),
                 'is_completed' => $session->isCompleted(),
                 'started_at' => $session->started_at?->toIso8601String(),
-                'ends_at' => $session->started_at?->copy()->addHour()->toIso8601String(),
             ],
             'kpis' => [
                 'total' => $totalAssigned,

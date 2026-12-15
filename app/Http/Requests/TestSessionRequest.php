@@ -19,7 +19,6 @@ class TestSessionRequest extends FormRequest
             'exam_date' => ['required', 'date'],
             'start_time' => ['required'],
             'end_time' => ['nullable'],
-            'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:240'],
             'room' => ['nullable', 'string', 'max:255'],
             'status' => ['required', Rule::exists('test_session_statuses', 'slug')],
             'start_number' => ['nullable', 'integer', 'min:1'],

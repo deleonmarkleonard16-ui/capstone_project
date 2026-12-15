@@ -21,7 +21,6 @@ class TestSession extends Model
         'qr_token',
         'qr_code_path',
         'started_at',
-        'duration_minutes',
         'room',
         'status',
     ];
@@ -105,11 +104,6 @@ class TestSession extends Model
         return Carbon::parse($this->exam_date->format('Y-m-d').' '.$this->end_time);
     }
 
-    public function examEndsAt(): Carbon
-    {
-        return $this->examStartsAt()->copy()->addMinutes($this->duration_minutes);
-    }
-
     public function isStarted(): bool
     {
         return $this->started_at !== null && $this->status === 'in_progress';
@@ -117,45 +111,7 @@ class TestSession extends Model
 
     public function isFinished(): bool
     {
-        return $this->status === 'completed' || now()->greaterThanOrEqualTo($this->examEndsAt());
-    }
-
-    public function finalizeExpiredAnswerSheets(): void
-    {
-        if (now()->lt($this->examEndsAt())) {
-            return;
-        }
-
-        $submittedAt = $this->examEndsAt();
-
-        foreach ($this->sessionApplicants()->where('is_present', true)->get() as $assignment) {
-            $this->answerSheets()->firstOrCreate(
-                [
-                    'test_session_id' => $this->id,
-                    'applicant_id' => $assignment->applicant_id,
-                ],
-                [
-                    'started_at' => $this->started_at ?? $this->examStartsAt(),
-                ]
-            );
-        }
-
-        $this->answerSheets()
-            ->where(function ($query): void {
-                $query->whereNull('submitted_at')
-                    ->orWhere('is_locked', false);
-            })
-            ->get()
-            ->each(function (AnswerSheet $sheet) use ($submittedAt): void {
-                $sheet->forceFill([
-                    'submitted_at' => $sheet->submitted_at ?? $submittedAt,
-                    'is_locked' => true,
-                ])->save();
-            });
-
-        if ($this->status !== 'completed') {
-            $this->update(['status' => 'completed']);
-        }
+        return $this->status === 'completed';
     }
 
     public function canBeStarted(): bool

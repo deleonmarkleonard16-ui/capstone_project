@@ -3,20 +3,7 @@
 @section('content')
 <link rel="stylesheet" href="{{ asset('css/answer-sheet.css') }}">
 <div class="row g-4">
-    <div class="col-lg-3">
-        <div class="timer-box sticky-top" style="top: 20px;">
-            <div class="card page-card shadow-sm border-0">
-                <div class="card-body p-4 text-center">
-                    <p class="text-uppercase text-danger fw-bold small mb-1">Exam Timer</p>
-                    <h1 class="display-6 fw-bold text-dark my-2 font-monospace" id="countdown">40:00</h1>
-                    <p class="text-muted small mb-0">Locked automatically upon timer expiration.</p>
-                </div>
-            </div>
-            
-        </div>
-    </div>
-
-    <div class="col-lg-9">
+    <div class="col-12">
         <div class="card page-card shadow-sm border-0">
             <div class="card-body p-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
@@ -98,8 +85,8 @@
     box-shadow: 0 2px 4px rgba(30, 64, 175, 0.35);
 }
 @media print {
-    .timer-box, button[type="submit"], header, nav { display: none !important; }
-    .col-lg-9 { width: 100% !important; }
+    button[type="submit"], header, nav { display: none !important; }
+    .col-12 { width: 100% !important; }
     .vertical-bubble-label { border-color: #000 !important; }
 }
 </style>
@@ -107,13 +94,10 @@
 
 @push('scripts')
     <script>
-        const countdownEl = document.getElementById('countdown');
         const form = document.getElementById('answerSheetForm');
         const csrfToken = form.querySelector('input[name="_token"]').value;
-        const endTime = new Date(@json($endTimeIso)).getTime();
         const saveProgressUrl = @json(route('answers.save-progress'));
         let hasSubmitted = false;
-        let isFinalizing = false;
         let saveProgressTimeout = null;
 
         function updateAnsweredCount() {
@@ -126,7 +110,7 @@
         }
 
         const saveProgress = async () => {
-            if (hasSubmitted && !isFinalizing) {
+            if (hasSubmitted) {
                 return;
             }
 
@@ -156,24 +140,6 @@
             }, 300);
         };
 
-        const renderCountdown = async () => {
-            const now = Date.now();
-            const diff = endTime - now;
-            if (diff <= 0 && !hasSubmitted) {
-                isFinalizing = true;
-                countdownEl.textContent = '00:00';
-                clearInterval(autoSaveInterval);
-                await saveProgress();
-                hasSubmitted = true;
-                form.requestSubmit();
-                return;
-            }
-            const totalSeconds = Math.floor(diff / 1000);
-            const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
-            const seconds = String(totalSeconds % 60).padStart(2, '0');
-            countdownEl.textContent = `${minutes}:${seconds}`;
-        };
-
         form.addEventListener('submit', () => {
             hasSubmitted = true;
             clearInterval(autoSaveInterval);
@@ -188,9 +154,5 @@
         }, 30000);
 
         updateAnsweredCount();
-        void renderCountdown();
-        setInterval(() => {
-            void renderCountdown();
-        }, 1000);
     </script>
 @endpush

@@ -11,7 +11,7 @@
 
                     <div class="row g-3 text-start my-4">
                         <div class="col-md-6"><div class="border rounded p-3 bg-light h-100"><div class="text-muted small">Session</div><div class="fw-semibold">{{ $assignment->testSession->title }}</div></div></div>
-                        <div class="col-md-6"><div class="border rounded p-3 bg-light h-100"><div class="text-muted small">Submitted At</div><div class="fw-semibold">{{ optional($answerSheet?->submitted_at)->format('M d, Y h:i:s A') ?: 'Locked when timer expired' }}</div></div></div>
+                        <div class="col-md-6"><div class="border rounded p-3 bg-light h-100"><div class="text-muted small">Submitted At</div><div class="fw-semibold">{{ optional($answerSheet?->submitted_at)->format('M d, Y h:i:s A') ?: 'Completed by staff' }}</div></div></div>
                     </div>
 
                     <div class="alert alert-secondary mb-0">You may now wait for the next instruction from the admissions staff.</div>

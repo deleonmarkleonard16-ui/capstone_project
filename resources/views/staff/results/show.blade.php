@@ -54,7 +54,7 @@
                         </div>
                         <div class="border rounded p-3 bg-light">
                             <div class="text-muted small">Submitted At</div>
-                            <div class="fw-semibold">{{ optional($answerSheet->submitted_at)->format('M d, Y h:i:s A') ?: 'Locked when timer expired' }}</div>
+                            <div class="fw-semibold">{{ optional($answerSheet->submitted_at)->format('M d, Y h:i:s A') ?: 'Completed by staff' }}</div>
                         </div>
                     </div>
                 </div>

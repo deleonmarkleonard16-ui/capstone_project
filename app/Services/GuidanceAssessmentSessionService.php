@@ -10,30 +10,17 @@ use Illuminate\Validation\ValidationException;
 
 class GuidanceAssessmentSessionService
 {
-    public const DURATION = 600;
-
     public function __construct(private GuidanceTestScoringService $scoring) {}
 
     // All mutations lock parent -> appointment -> QR, including receipt verification.
-    public function mutate(GuidanceAppointment $appointment, callable $callback, bool $continueAfterAdvance = false): array
+    public function mutate(GuidanceAppointment $appointment, callable $callback): array
     {
-        return DB::transaction(function () use ($appointment, $callback, $continueAfterAdvance) {
+        return DB::transaction(function () use ($appointment, $callback) {
             if ($appointment->batch_id) \App\Models\GuidanceTestBatch::whereKey($appointment->batch_id)->lockForUpdate()->firstOrFail();
             if ($appointment->service_request_id) ServiceRequest::whereKey($appointment->service_request_id)->lockForUpdate()->firstOrFail();
             $locked = GuidanceAppointment::whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
             $qr = $locked->qrCode()->lockForUpdate()->firstOrFail();
             abort_unless($qr->is_active && in_array($locked->status, ['Approved', 'In-Progress']), 410, 'This pass is no longer active.');
-            $advanced = false;
-            while ($locked->expires_at && now()->greaterThanOrEqualTo($locked->expires_at)) {
-                $advanced = true;
-                $result = $this->advance($locked, true);
-                // finish() sends an assessment to counselor review.  Treat
-                // every state other than In-Progress as terminal so an
-                // overdue request is never finalized twice.
-                if ($result['status'] !== 'In-Progress') return $result;
-            }
-            // Ignore stale writes belonging to a section that just expired.
-            if ($advanced && !$continueAfterAdvance) return $this->state($locked);
             return $callback($locked);
         }, 3);
     }
@@ -59,7 +46,7 @@ class GuidanceAssessmentSessionService
         return $this->mutate($appointment, function ($locked) {
             abort_unless($locked->status === 'In-Progress', 409, 'This assessment is no longer active.');
             return $this->finish($locked, $locked->draft_answers ?? [], false, 'Under review');
-        }, true);
+        });
     }
 
     public function terminateForViolation(GuidanceAppointment $appointment, string $reason = 'Terminated - Violation'): array
@@ -107,7 +94,7 @@ class GuidanceAssessmentSessionService
                 'attendance_status' => 'Ready',
                 'draft_answers' => $answers,
                 'started_at' => $started,
-                'expires_at' => $started->copy()->addSeconds(self::DURATION),
+                'expires_at' => null,
                 'terminated_at' => null,
                 'terminated_by' => null,
                 'termination_reason' => null,
@@ -124,8 +111,7 @@ class GuidanceAssessmentSessionService
 
     public function state(GuidanceAppointment $appointment): array
     {
-        return ['status' => $appointment->status, 'expires_at' => $appointment->expires_at?->toIso8601String(),
-            'remaining_seconds' => $appointment->expires_at ? max(0, (int) ceil(now()->diffInSeconds($appointment->expires_at, false))) : self::DURATION,
+        return ['status' => $appointment->status, 'expires_at' => null, 'remaining_seconds' => null,
             'section_index' => $appointment->section_index, 'answers' => $appointment->draft_answers ?? []];
     }
 
@@ -145,7 +131,7 @@ class GuidanceAssessmentSessionService
             foreach ($locked->testTypes() as $test) $this->scoring->definition($test);
             if (!$locked->started_at) {
                 $started = now();
-                $locked->update(['started_at' => $started, 'expires_at' => $started->copy()->addSeconds(self::DURATION), 'status' => 'In-Progress']);
+                $locked->update(['started_at' => $started, 'expires_at' => null, 'status' => 'In-Progress']);
             }
             return $this->state($locked);
         });
@@ -192,13 +178,13 @@ class GuidanceAssessmentSessionService
     {
         $sections = $this->sections($appointment);
         $history = $appointment->section_history ?? [];
-        $history[] = ['section' => $appointment->section_index, 'timed_out' => $timedOut, 'ended_at' => ($timedOut ? $appointment->expires_at : now())->toIso8601String()];
+        $history[] = ['section' => $appointment->section_index, 'timed_out' => false, 'ended_at' => now()->toIso8601String()];
         $appointment->section_history = $history;
         if ($appointment->section_index + 1 >= count($sections)) {
             $appointment->save();
             return $this->finish($appointment, $appointment->draft_answers ?? [], in_array(true, array_column($history, 'timed_out'), true));
         }
-        $appointment->update(['section_index' => $appointment->section_index + 1, 'expires_at' => ($timedOut ? $appointment->expires_at->copy() : now())->addSeconds(self::DURATION)]);
+        $appointment->update(['section_index' => $appointment->section_index + 1, 'expires_at' => null]);
         return $this->state($appointment);
     }
 
@@ -283,18 +269,6 @@ class GuidanceAssessmentSessionService
 
     public function expireDue(): int
     {
-        $count = 0;
-        GuidanceAppointment::where('status', 'In-Progress')->where('expires_at', '<=', now())->orderBy('guidance_appointment_id')
-            ->chunkById(100, function ($appointments) use (&$count) {
-                foreach ($appointments as $appointment) {
-                    try {
-                        $this->mutate($appointment, fn ($locked) => $this->state($locked));
-                        $count++;
-                    } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
-                        if ($exception->getStatusCode() !== 410) throw $exception;
-                    }
-                }
-            }, 'guidance_appointment_id');
-        return $count;
+        return 0;
     }
 }

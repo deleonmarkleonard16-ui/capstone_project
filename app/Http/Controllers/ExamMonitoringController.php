@@ -12,8 +12,6 @@ class ExamMonitoringController extends Controller
 {
     public function show(TestSession $session): View
     {
-        $session->finalizeExpiredAnswerSheets();
-
         return view('staff.monitoring.show', [
             'session' => $session->load(['sessionApplicants.applicant']),
             'stats' => $this->buildStats($session),
@@ -43,7 +41,7 @@ class ExamMonitoringController extends Controller
 
         return redirect()
             ->route(auth()->user()->role.'.sessions.monitoring.show', $session)
-            ->with('success', 'The global test timer has started.');
+            ->with('success', 'The test session has started.');
     }
 
     public function stats(TestSession $session): JsonResponse
@@ -53,8 +51,6 @@ class ExamMonitoringController extends Controller
 
     private function buildStats(TestSession $session): array
     {
-        $session->finalizeExpiredAnswerSheets();
-
         $assigned = $session->sessionApplicants()->count();
         $checkedIn = $session->sessionApplicants()->where('is_present', true)->count();
         $submitted = $session->answerSheets()->whereNotNull('submitted_at')->count();
@@ -67,7 +63,6 @@ class ExamMonitoringController extends Controller
             'submitted' => $submitted,
             'status' => $session->fresh()->status,
             'started_at' => optional($session->fresh()->started_at)?->toDateTimeString(),
-            'ends_at' => $session->fresh()->examEndsAt()->toDateTimeString(),
         ];
     }
 }

@@ -187,53 +187,6 @@
             line-height: 1.4;
         }
 
-        /* Time Remaining Inner Box */
-        .timer-inner-card {
-            background: #ffffff;
-            border: 1px solid #eae6db;
-            border-radius: 8px;
-            padding: 10px 14px;
-            margin-bottom: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        .timer-label-text {
-            font-size: 0.725rem;
-            color: #6b7280;
-            margin-bottom: 2px;
-            text-transform: uppercase;
-            font-weight: 600;
-        }
-
-        .timer-countdown-digits {
-            font-size: 1.35rem;
-            font-weight: 700;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            color: #111827;
-            line-height: 1.1;
-        }
-
-        .timer-countdown-digits.warning {
-            color: #dc2626 !important;
-            animation: pulse-danger 1s infinite;
-        }
-
-        @keyframes pulse-danger {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.6; }
-        }
-
-        .timer-helper-note {
-            font-size: 0.75rem;
-            color: #9ca3af;
-            margin: 0;
-            width: 100%;
-        }
-
         /* Security Badges in Header */
         .security-live-badge {
             display: inline-flex;
@@ -815,20 +768,8 @@
             <p class="doc-schedule-line">Scheduled guidance appointment</p>
         </div>
 
-        <!-- Beige / Sand Info Box (How to Answer + Time Remaining + Assessment Flow) -->
+        <!-- Beige / Sand Info Box (How to Answer + Assessment Flow) -->
         <div class="beige-info-card">
-
-            <!-- 40-Minute Global Session Timer Inner Box -->
-            <div class="timer-inner-card">
-                <div>
-                    <div class="timer-label-text">Time Remaining</div>
-                    <div class="timer-countdown-digits" id="timerDigits">40:00</div>
-                </div>
-                <div class="d-none d-sm-block text-end">
-                    <span class="badge bg-light text-dark border"><i class="bi bi-shield-lock-fill text-primary me-1"></i> Session Guarded</span>
-                </div>
-                <p class="timer-helper-note">The answer sheet will automatically submit answers when the 40-minute session timer expires.</p>
-            </div>
 
             <!-- Psychological Assessment Flow Stepper -->
             <div class="flow-section-title">Psychological Assessment Flow</div>
@@ -1285,37 +1226,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     });
-
-    // ── 7. 40-MINUTE GLOBAL SESSION COUNTDOWN TIMER ──
-    let remainingSeconds = 40 * 60; // 40 minutes (2400 seconds)
-    const timerDigits = document.getElementById('timerDigits');
-
-    const timerInterval = setInterval(function () {
-        if (isTerminated) {
-            clearInterval(timerInterval);
-            return;
-        }
-
-        if (remainingSeconds <= 0) {
-            clearInterval(timerInterval);
-            if (timerDigits) timerDigits.textContent = '00:00';
-            alert('Your 40-minute session time has expired. Submitting your answers now.');
-            if (form) form.submit();
-            return;
-        }
-
-        remainingSeconds--;
-        const mins = Math.floor(remainingSeconds / 60);
-        const secs = remainingSeconds % 60;
-        const formatted = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
-
-        if (timerDigits) {
-            timerDigits.textContent = formatted;
-            if (remainingSeconds <= 300) { // Under 5 minutes
-                timerDigits.classList.add('warning');
-            }
-        }
-    }, 1000);
 
     // ── 8. RADIO SELECTION HIGHLIGHT & STEP VALIDATION ──
     if (form) {

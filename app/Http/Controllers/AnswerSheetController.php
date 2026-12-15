@@ -34,12 +34,6 @@ class AnswerSheetController extends Controller
             $answerSheet->update(['started_at' => now()]);
         }
 
-        if ($this->lockIfExpired($assignment, $answerSheet)) {
-            return redirect()
-                ->route('answers.complete')
-                ->with('warning', 'The exam timer has ended. Your answer sheet is now locked.');
-        }
-
         if ($answerSheet->submitted_at || $answerSheet->is_locked) {
             return redirect()->route('answers.complete');
         }
@@ -48,7 +42,6 @@ class AnswerSheetController extends Controller
             'assignment' => $assignment,
             'answerSheet' => $answerSheet,
             'questionNumbers' => range(1, 80),
-            'endTimeIso' => $assignment->testSession->examEndsAt()->toIso8601String(),
         ]);
     }
 
@@ -75,12 +68,6 @@ class AnswerSheetController extends Controller
         $validated = $request->validated();
         $answerSheet->fill($validated);
         $answerSheet->started_at ??= now();
-
-        if ($this->lockIfExpired($assignment, $answerSheet, true)) {
-            return redirect()
-                ->route('answers.complete')
-                ->with('warning', 'Time is up. The answer sheet has been locked.');
-        }
 
         $answerSheet->submitted_at = now();
         $answerSheet->is_locked = true;
@@ -122,13 +109,6 @@ class AnswerSheetController extends Controller
 
         $answerSheet->fill($request->validated());
         $answerSheet->started_at ??= now();
-
-        if ($this->lockIfExpired($assignment, $answerSheet, true)) {
-            return response()->json([
-                'message' => 'Time is up. Your answer sheet has been submitted automatically.',
-                'submitted_at' => optional($answerSheet->fresh()->submitted_at)?->toIso8601String(),
-            ]);
-        }
 
         $answerSheet->save();
 
@@ -186,18 +166,4 @@ class AnswerSheetController extends Controller
         return null;
     }
 
-    private function lockIfExpired(SessionApplicant $assignment, AnswerSheet $answerSheet, bool $persistCurrentAnswers = false): bool
-    {
-        if (now()->lt($assignment->testSession->examEndsAt())) {
-            return false;
-        }
-
-        if ($persistCurrentAnswers) {
-            $answerSheet->save();
-        }
-
-        $assignment->testSession->finalizeExpiredAnswerSheets();
-
-        return true;
-    }
 }

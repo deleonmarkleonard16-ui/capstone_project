@@ -14,7 +14,7 @@
             <div class="table-responsive">
                 <table class="table align-middle">
                     <thead>
-                        <tr><th>Title</th><th>Exam Date</th><th>Schedule</th><th>Duration</th><th>Room</th><th>Status</th><th class="text-end">Actions</th></tr>
+                        <tr><th>Title</th><th>Exam Date</th><th>Schedule</th><th>Room</th><th>Status</th><th class="text-end">Actions</th></tr>
                     </thead>
                     <tbody>
                         @forelse ($sessions as $session)
@@ -22,7 +22,6 @@
                                 <td>{{ $session->title }}</td>
                                 <td>{{ $session->exam_date->format('M d, Y') }}</td>
                                 <td>{{ $session->start_time ? date('h:i A', strtotime($session->start_time)) : '-' }}</td>
-                                <td>{{ $session->duration_minutes }} minutes</td>
                                 <td>{{ $session->room ?: '-' }}</td>
                                 <td><span class="badge text-bg-secondary">{{ ucfirst(str_replace('_', ' ', $session->status)) }}</span></td>
                                 <td class="text-end">

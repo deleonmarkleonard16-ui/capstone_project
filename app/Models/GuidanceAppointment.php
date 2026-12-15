@@ -19,6 +19,7 @@ class GuidanceAppointment extends Model
         'both_average_or_moderate' => "If both average or moderate: {name}'s scores across the tests are consistent and within the average range. This suggests a need for psychosocial intervention to prevent symptom alleviation and management. (Fit for deployment with reservation)",
         'high_anxiety_without_depression' => "If high anxiety without depression: {name}'s scores show a significant level of anxiety, with no significant level of depression. This suggests an urgent need for psychological support. (For counseling)",
         'high_depression' => "If both are high in depression: {name}'s scores across the tests show a significant level of psychological distress. This suggests an urgent need for diagnosis/remediation/psychological support. (For counseling)",
+        'phq9_depressive_disorder' => 'PHQ-9 guidance: If at least four questions among 1–9 have a mark of 2 or 3, including questions 1 and 2, consider a depressive disorder. If five questions have a mark of 2 or 3, consider a major depressive disorder. If two to four questions have a mark of 2 or 3, consider another depressive disorder.',
     ];
     protected $primaryKey = 'guidance_appointment_id';
     protected $guarded = ['guidance_appointment_id'];

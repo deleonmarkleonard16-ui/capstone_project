@@ -67,6 +67,9 @@ h3 { page-break-after: avoid; }
 .signatures td[colspan="2"] { text-align: left; }
 .signature-details { display: inline-block; text-align: center; }
 .signature-line { display: inline-block; width: auto; max-width: 100%; border-bottom: 1px solid #222; min-height: 13px; margin-top: 5mm; padding: 2px 0; }
+.personality-report .signatures { margin-top: 4mm; }
+.personality-report .signature-line { margin-top: 8mm; padding: 0; }
+.personality-report .signature-line + div { margin-top: -2px; line-height: 1; }
 footer { font-size: 8px; margin-top: 3px; }
 footer p { margin: 2px 0 0; }
 .footer-accent { display: none; }

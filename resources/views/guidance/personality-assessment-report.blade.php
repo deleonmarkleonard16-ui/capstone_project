@@ -41,7 +41,7 @@
         <p class="note personality-note"><strong>NOTE:</strong> Should you wish to further understand the descriptions of the above remarks, you are advised to see the Psychometrician/Guidance Director/Psychologist</p>
         <table class="signatures"><tr>
             @if($administeredAndInterpretedBy ?? false)
-                <td colspan="2"><strong>Administered and interpreted:</strong><div class="signature-details"><div class="signature-line">{{ mb_strtoupper($counselor, 'UTF-8') }}</div><div>Guidance Counselor</div></div></td>
+                <td colspan="2"><strong>Administered and Interpreted By:</strong><div class="signature-details"><div class="signature-line">{{ mb_strtoupper($counselor, 'UTF-8') }}</div><div>Guidance Counselor</div></div></td>
             @else
                 <td><strong>Administered by:</strong><div class="signature-details"><div class="signature-line">{{ mb_strtoupper($administeredBy, 'UTF-8') }}</div>@if($administeredPosition)<div>{{ $administeredPosition }}</div>@endif</div></td><td><strong>Interpreted by:</strong><div class="signature-details"><div class="signature-line">{{ mb_strtoupper($counselor, 'UTF-8') }}</div><div>Guidance Counselor</div></div></td>
             @endif

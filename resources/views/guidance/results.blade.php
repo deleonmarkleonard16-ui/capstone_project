@@ -308,12 +308,14 @@
             @else
             <div class="d-flex justify-content-between align-items-center gap-3 mb-2">
                 <h4 class="h6 fw-bold mb-0">{{ $isPersonality ? 'Counselor Remarks:' : 'Counselor Remarks & Recommendations:' }}</h4>
+                @if(!$appointment->is_archived && !$appointment->archived_at)
                 <button class="btn btn-sm btn-outline-primary no-print" type="button"
                         data-bs-toggle="collapse" data-bs-target="#counselor-remarks-form"
                         aria-expanded="{{ $errors->hasAny($isPersonality ? ['administered_by', 'remarks'] : ['interpretation', 'remarks', 'recommendations']) ? 'true' : 'false' }}"
                         aria-controls="counselor-remarks-form">
                     <i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Edit remarks
                 </button>
+                @endif
             </div>
 
             @if(session('success'))
@@ -340,6 +342,7 @@
                 @endif
             </div>
 
+            @if(!$appointment->is_archived && !$appointment->archived_at)
             <div id="counselor-remarks-form" class="collapse {{ $errors->hasAny($isPersonality ? ['administered_by', 'remarks'] : ['administered_by', 'interpretation', 'remarks', 'recommendations']) ? 'show' : '' }} no-print mb-4">
                 <form method="POST" action="{{ route(auth()->user()->role.'.guidance-appointments.evaluate', $appointment) }}" class="border rounded p-3">
                     @csrf
@@ -388,6 +391,9 @@
                     </div>
                 </form>
             </div>
+            @else
+                @include('guidance.partials.counselor-evaluation')
+            @endif
 
             @endif
 

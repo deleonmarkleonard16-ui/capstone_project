@@ -162,6 +162,7 @@ class AnalyticsController extends Controller
         foreach ($query->get() as $appointment) {
             $summary = $appointment->response->testSummaries()['bfpi'] ?? null;
             if (!$summary) continue;
+            $neuroticism = $summary['interpretation']['Neuroticism'] ?? null;
             $rows[] = [
                 count($rows) + 1,
                 trim(implode(' ', array_filter([$appointment->first_name, $appointment->middle_name, $appointment->last_name]))) ?: '—',
@@ -169,9 +170,9 @@ class AnalyticsController extends Controller
                 $this->bfpiScoreLabel($summary['interpretation']['Conscientiousness'] ?? null),
                 $this->bfpiScoreLabel($summary['interpretation']['Extraversion'] ?? null),
                 $this->bfpiScoreLabel($summary['interpretation']['Agreeableness'] ?? null),
-                $this->bfpiScoreLabel($summary['interpretation']['Neuroticism'] ?? null),
+                $this->bfpiScoreLabel($neuroticism),
                 '',
-                '',
+                in_array($neuroticism, ['Low', 'Very Low'], true) ? 'For Psychosocial Intervention' : '',
             ];
         }
 

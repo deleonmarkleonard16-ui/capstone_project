@@ -103,7 +103,8 @@ class GuidanceBatchController extends Controller
     {
         $identity = $request->session()->get('guidance_batch.'.$batch->getKey());
         abort_unless($identity && ($identity['until'] ?? 0) > time(), 403, 'Verify your roster identity again.');
-        return $batch->appointments()->whereKey($identity['id'])->firstOrFail();
+        return $batch->appointments()->whereKey($identity['id'])->first()
+            ?? $batch->makeupAppointments()->whereKey($identity['id'])->firstOrFail();
     }
     public function join(Request $request, string $token)
     {

@@ -132,7 +132,8 @@ class GuidanceBatchService
     public function verify(GuidanceTestBatch $batch, array $identity): GuidanceAppointment
     {
         $studentId = mb_strtoupper(trim((string) ($identity['student_id'] ?? '')));
-        $appointment = $batch->appointments()->with('applicant')->where('student_id_number', $studentId)->first();
+        $appointment = $batch->appointments()->with('applicant')->where('student_id_number', $studentId)->first()
+            ?? $batch->makeupAppointments()->with('applicant')->where('student_id_number', $studentId)->first();
         $matches = $appointment && mb_strtoupper($appointment->student_id_number) === $studentId && $appointment->attendance_status !== 'Absent';
         foreach (['first_name', 'middle_name', 'last_name'] as $field) {
             $expected = mb_strtoupper(trim((string) $appointment?->applicant?->$field));
@@ -140,6 +141,19 @@ class GuidanceBatchService
             $matches = $matches && $expected === $provided;
         }
         if (!$matches) throw ValidationException::withMessages(['student_id' => 'The student ID and full name must exactly match the roster.']);
+
+        $isMakeup = $appointment && (int) $appointment->source_batch_id === (int) $batch->getKey();
+        if ($isMakeup) {
+            abort_unless(
+                !$appointment->started_at
+                    && in_array($appointment->attendance_status, ['Pending Scan', 'Ready'], true)
+                    && in_array($appointment->status, ['Pending Payment', 'Receipt Uploaded'], true),
+                409,
+                'This makeup request is no longer awaiting receipt verification.'
+            );
+
+            return $appointment;
+        }
 
         // Exact roster identity remains required. After launch, only students
         // still eligible to join or already taking this batch may re-verify.
@@ -160,8 +174,15 @@ class GuidanceBatchService
         $receiptData = ReceiptStorage::payload($receipt);
         DB::transaction(function () use ($batch, $appointmentId, $receiptData, $orNumber) {
                 $locked = GuidanceTestBatch::whereKey($batch->getKey())->lockForUpdate()->firstOrFail();
-                abort_unless(in_array($locked->status, ['Pending Registration', 'In-Progress'], true), 409, 'Registration has closed.');
-                $appointment = $locked->appointments()->whereKey($appointmentId)->lockForUpdate()->firstOrFail();
+                $appointment = $locked->appointments()->whereKey($appointmentId)->lockForUpdate()->first();
+                $isMakeup = false;
+                if (!$appointment) {
+                    $appointment = $locked->makeupAppointments()->whereKey($appointmentId)->lockForUpdate()->firstOrFail();
+                    $isMakeup = true;
+                }
+                if (!$isMakeup) {
+                    abort_unless(in_array($locked->status, ['Pending Registration', 'In-Progress'], true), 409, 'Registration has closed.');
+                }
                 abort_unless($appointment->attendance_status === 'Pending Scan', 409, 'Receipt already submitted or student marked absent.');
                 abort_unless(!$appointment->started_at && in_array($appointment->status, ['Pending Payment', 'Receipt Uploaded'], true), 409, 'This student cannot join the active assessment.');
                 $appointment->update([...$receiptData, 'payment_slip_path' => null, 'or_number' => trim($orNumber), 'status' => 'Receipt Uploaded', 'attendance_status' => 'Ready', 'appointment_at' => now()]);

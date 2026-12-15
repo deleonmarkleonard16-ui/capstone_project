@@ -40,7 +40,7 @@ Route::middleware(['auth', PreventBackHistory::class, 'role:admin,staff'])->pref
 Route::middleware(\App\Http\Middleware\PrivateGuidanceResponse::class)->group(function () {
     $batch = \App\Http\Controllers\GuidanceBatchController::class;
     Route::get('/test/batch-join/{token}', [$batch, 'join'])->name('guidance.batch.join');
-    Route::post('/test/batch-join/{token}/verify', [$batch, 'verify'])->middleware('throttle:guidance-identity')->name('guidance.batch.verify');
+    Route::post('/test/batch-join/{token}/verify', [$batch, 'verify'])->name('guidance.batch.verify');
     Route::post('/test/batch-join/{token}/receipt', [$batch, 'receipt'])->middleware('throttle:guidance-exam')->name('guidance.batch.receipt');
     Route::get('/test/batch-join/{token}/state', [$batch, 'state'])->middleware('throttle:guidance-exam')->name('guidance.batch.state');
     foreach (['staff', 'admin'] as $role) {

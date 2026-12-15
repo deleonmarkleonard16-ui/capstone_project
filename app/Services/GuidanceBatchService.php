@@ -147,7 +147,9 @@ class GuidanceBatchService
             abort_unless(
                 !$appointment->started_at
                     && in_array($appointment->attendance_status, ['Pending Scan', 'Ready'], true)
-                    && in_array($appointment->status, ['Pending Payment', 'Receipt Uploaded'], true),
+                    // Converted absentees retain their old request status on
+                    // existing rows; attendance_status is the makeup gate.
+                    && in_array($appointment->status, ['Absent', 'Pending Payment', 'Receipt Uploaded'], true),
                 409,
                 'This makeup request is no longer awaiting receipt verification.'
             );
@@ -184,7 +186,7 @@ class GuidanceBatchService
                     abort_unless(in_array($locked->status, ['Pending Registration', 'In-Progress'], true), 409, 'Registration has closed.');
                 }
                 abort_unless($appointment->attendance_status === 'Pending Scan', 409, 'Receipt already submitted or student marked absent.');
-                abort_unless(!$appointment->started_at && in_array($appointment->status, ['Pending Payment', 'Receipt Uploaded'], true), 409, 'This student cannot join the active assessment.');
+                abort_unless(!$appointment->started_at && in_array($appointment->status, ['Absent', 'Pending Payment', 'Receipt Uploaded'], true), 409, 'This student cannot join the active assessment.');
                 $appointment->update([...$receiptData, 'payment_slip_path' => null, 'or_number' => trim($orNumber), 'status' => 'Receipt Uploaded', 'attendance_status' => 'Ready', 'appointment_at' => now()]);
             }, 3);
     }
@@ -293,7 +295,7 @@ class GuidanceBatchService
                 $appointment->update(['attendance_status' => 'Absent']);
             } else {
                 abort_unless($appointment->attendance_status === 'Absent', 409, 'Only absent students can be converted.');
-                $appointment->update(['source_batch_id' => $batch->getKey(), 'origin_course' => $batch->course, 'origin_section' => $batch->year_section, 'batch_id' => null, 'attendance_status' => 'Pending Scan', 'is_archived' => false, 'archived_at' => null]);
+                $appointment->update(['source_batch_id' => $batch->getKey(), 'origin_course' => $batch->course, 'origin_section' => $batch->year_section, 'batch_id' => null, 'status' => 'Pending Payment', 'attendance_status' => 'Pending Scan', 'is_archived' => false, 'archived_at' => null]);
             }
             $this->completeIfDone($batch);
         }, 3);

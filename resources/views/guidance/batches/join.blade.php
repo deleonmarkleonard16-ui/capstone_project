@@ -9,6 +9,7 @@
     @if(!$appointment)
         <h2 class="h5">Verify your roster identity</h2>
         <p class="muted mb-4">Enter your student ID and name exactly as registered in the uploaded class roster. Middle name is optional when the roster does not include one.</p>
+        @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
         <form method="post" action="{{ route('guidance.batch.verify', $batch->batch_token) }}">@csrf
             <div class="row g-3">
                 @foreach(['student_id'=>'Student ID','first_name'=>'First name','middle_name'=>'Middle name (optional)','last_name'=>'Last name'] as $field=>$label)

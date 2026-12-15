@@ -124,9 +124,12 @@ class GuidanceBatchController extends Controller
     }
     public function receipt(Request $request, string $token, GuidanceBatchService $service)
     {
-        $request->validate(['receipt' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:max_width=8000,max_height=8000']);
+        $data = $request->validate([
+            'or_number' => 'required|string|max:50',
+            'receipt' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:max_width=8000,max_height=8000',
+        ]);
         $batch = $this->batch($token);
-        $service->receipt($batch, $this->verified($request, $batch)->getKey(), $request->file('receipt'));
+        $service->receipt($batch, $this->verified($request, $batch)->getKey(), $request->file('receipt'), $data['or_number']);
         return redirect()->route('guidance.batch.join', $token);
     }
     public function state(Request $request, string $token)

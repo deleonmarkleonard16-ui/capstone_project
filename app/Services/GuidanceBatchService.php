@@ -155,16 +155,16 @@ class GuidanceBatchService
         return $appointment;
     }
 
-    public function receipt(GuidanceTestBatch $batch, int $appointmentId, UploadedFile $receipt): void
+    public function receipt(GuidanceTestBatch $batch, int $appointmentId, UploadedFile $receipt, string $orNumber): void
     {
         $receiptData = ReceiptStorage::payload($receipt);
-        DB::transaction(function () use ($batch, $appointmentId, $receiptData) {
+        DB::transaction(function () use ($batch, $appointmentId, $receiptData, $orNumber) {
                 $locked = GuidanceTestBatch::whereKey($batch->getKey())->lockForUpdate()->firstOrFail();
                 abort_unless(in_array($locked->status, ['Pending Registration', 'In-Progress'], true), 409, 'Registration has closed.');
                 $appointment = $locked->appointments()->whereKey($appointmentId)->lockForUpdate()->firstOrFail();
                 abort_unless($appointment->attendance_status === 'Pending Scan', 409, 'Receipt already submitted or student marked absent.');
                 abort_unless(!$appointment->started_at && in_array($appointment->status, ['Pending Payment', 'Receipt Uploaded'], true), 409, 'This student cannot join the active assessment.');
-                $appointment->update([...$receiptData, 'payment_slip_path' => null, 'status' => 'Receipt Uploaded', 'attendance_status' => 'Ready', 'appointment_at' => now()]);
+                $appointment->update([...$receiptData, 'payment_slip_path' => null, 'or_number' => trim($orNumber), 'status' => 'Receipt Uploaded', 'attendance_status' => 'Ready', 'appointment_at' => now()]);
             }, 3);
     }
 

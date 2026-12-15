@@ -63,6 +63,10 @@ h3 { page-break-after: avoid; }
 .note, .incomplete { font-size: 8px; }
 .signatures { margin: 28mm 0 3px; }
 .signatures td { width: 50%; padding-right: 24px; vertical-align: top; }
+.career-report .signatures, .psychological-report .signatures { margin-top: 4mm; }
+.career-report .signature-line, .psychological-report .signature-line { margin-top: 8mm; padding: 0; border-bottom: 0; font-weight: 700; }
+.career-report .signature-line + div, .psychological-report .signature-line + div { margin-top: -2px; line-height: 1; }
+.career-report footer, .psychological-report footer { transform: translateY(12mm); }
 .signatures td > strong { display: block; }
 .signatures td[colspan="2"] { text-align: left; }
 .signature-details { display: inline-block; text-align: center; }

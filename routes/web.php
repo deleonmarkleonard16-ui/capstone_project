@@ -48,6 +48,10 @@ Route::middleware(\App\Http\Middleware\PrivateGuidanceResponse::class)->group(fu
             Route::get('/', [$batch, 'index'])->name('index');
             Route::post('/', [$batch, 'store'])->name('store');
             Route::post('/{batch}/action', [$batch, 'action'])->name('action');
+            Route::post('/{batch}/roster', [$batch, 'uploadRoster'])->name('roster');
+            Route::post('/{batch}/students', [$batch, 'addStudent'])->name('students');
+            Route::patch('/{batch}/archive', [\App\Http\Controllers\GuidanceArchiveManagementController::class, 'updateBatch'])->name('archive.update');
+            Route::post('/{batch}/restore', [\App\Http\Controllers\GuidanceArchiveManagementController::class, 'restoreBatch'])->name('archive.restore');
             Route::get('/{batch}/qr', [$batch, 'qr'])->name('qr');
             Route::get('/{batch}/print', \App\Http\Controllers\GuidanceBatchPrintController::class)->name('print');
         });
@@ -101,6 +105,9 @@ Route::middleware(\App\Http\Middleware\PrivateGuidanceResponse::class)->group(fu
         Route::get('/{appointment}/results', [$controller, 'showResults'])->name('show-results');
         Route::get('/{appointment}/career-report', \App\Http\Controllers\CareerReportController::class)->name('career-report');
         Route::get('/{appointment}/review', [$controller, 'review'])->name('review');
+        Route::patch('/{appointment}/student', [\App\Http\Controllers\GuidanceArchiveManagementController::class, 'updateAppointment'])->name('student.update');
+        Route::post('/{appointment}/restore', [\App\Http\Controllers\GuidanceArchiveManagementController::class, 'restoreAppointment'])->name('restore');
+        Route::delete('/{appointment}/archive', [\App\Http\Controllers\GuidanceArchiveManagementController::class, 'deleteAppointment'])->name('archive.destroy');
         Route::post('/{appointment}/evaluate', [$controller, 'evaluate'])->name('evaluate');
         Route::post('/{appointment}/resume', [$controller, 'resumeTerminated'])->name('resume');
         Route::post('/{appointment}/verify', [$controller, 'verify'])->name('verify');
@@ -180,6 +187,10 @@ foreach (['staff', 'admin'] as $role) Route::middleware(['auth', PreventBackHist
     Route::get('/requests/{serviceRequest}/details', [\App\Http\Controllers\GuidanceNotificationController::class, 'details'])->name('requests.details');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/archive', [\App\Http\Controllers\AdminArchiveController::class, 'index'])->name('archive');
+    Route::patch('/archive/testing/{serviceRequest}', [\App\Http\Controllers\GuidanceArchiveManagementController::class, 'updateRequest'])->name('archive.testing.update');
+    Route::post('/archive/testing/{serviceRequest}/restore', [\App\Http\Controllers\GuidanceArchiveManagementController::class, 'restoreRequest'])->name('archive.testing.restore');
+    Route::delete('/archive/requests/{serviceRequest}', [\App\Http\Controllers\AdminArchiveController::class, 'destroyRequest'])->name('archive.requests.destroy');
+    Route::delete('/archive/batches/{batch}', [\App\Http\Controllers\AdminArchiveController::class, 'destroyBatch'])->name('archive.batches.destroy');
     Route::get('/analytics', [\App\Http\Controllers\AnalyticsController::class, 'dashboard'])->name('analytics');
     Route::get('/analytics/export/pdf', [\App\Http\Controllers\AnalyticsController::class, 'exportPdf'])->name('analytics.export.pdf');
     Route::get('/analytics/export/excel', [\App\Http\Controllers\AnalyticsController::class, 'exportExcel'])->name('analytics.export.excel');

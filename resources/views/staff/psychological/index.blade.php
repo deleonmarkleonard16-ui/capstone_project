@@ -16,13 +16,15 @@
 
 @include('guidance.partials.tabs')
 @include('staff.partials.course-filter')
+@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+@if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
 
 @if($mode === 'archive')
 <div class="card page-card mb-4"><div class="card-body p-4">
     <h2 class="h5 section-title">Archived Batches</h2>
     @forelse($archivedBatches as $batch)
         <div class="border rounded p-3 mb-2"><strong>{{ $batch->batch_name }}</strong> Â· {{ $batch->course }} Â· {{ $batch->test_type }}
-            <a class="btn btn-sm btn-outline-primary ms-2" href="{{ route(auth()->user()->role.'.'.$moduleKey.'.batches', ['archived' => 1]) }}">Review archived batches</a>
+            <a class="btn btn-sm btn-outline-primary ms-2" href="{{ route(auth()->user()->role.'.'.$moduleKey.'.batches', ['archived' => 1]) }}">Review archived batches</a> @include('guidance.partials.archive-batch-controls')
         </div>
     @empty <p class="text-muted mb-0">No archived batches for this test.</p> @endforelse
     {{ $archivedBatches->links() }}
@@ -35,6 +37,9 @@
             <td>
                 <div class="d-flex flex-wrap gap-2">
                     @include('guidance.partials.assessment-pdf-action')
+                    @include('guidance.partials.edit-student')
+                    <form method="post" action="{{ route(auth()->user()->role.'.guidance-appointments.restore', $appointment) }}" data-confirm="Restore this assessment to the testing queue?">@csrf<button class="btn btn-sm btn-outline-success">Unarchive</button></form>
+                    <form method="post" action="{{ route(auth()->user()->role.'.guidance-appointments.archive.destroy', $appointment) }}" data-confirm="Permanently delete this assessment and its results?">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger">Delete</button></form>
                 </div>
             </td>
         </tr>
@@ -81,7 +86,7 @@
 <button class="btn btn-primary btn-sm">Verify &amp; Generate QR</button></form>
 @endif
 @endforeach
-</div></details></td></tr>
+</div></details>@if($mode === 'archive') @include('guidance.partials.archive-request-controls') @endif</td></tr>
 @empty<tr><td colspan="6" class="text-center text-muted py-5">No {{ strtolower($module['short_label'] ?? 'psychological') }} requests {{ $mode === 'archive' ? 'in the archive' : 'waiting in the queue' }}.</td></tr>@endforelse
 </tbody></table></div>{{ $requests->links('pagination::bootstrap-5') }}</div></section></div></div>
 @endif

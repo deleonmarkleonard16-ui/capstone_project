@@ -161,9 +161,10 @@ class GuidanceAssessmentSessionService
         foreach ($tests as $test) {
             $definition = $this->scoring->definition($test);
             $keys = range(1, $definition['items']);
+            if (in_array($test, ['phq9', 'gad7'], true)) $keys[] = 'difficulty_rating';
             $rules["answers.$test"] = [$complete && $test === $section['test'] ? 'required' : 'sometimes', 'array:'.implode(',', $keys)];
             foreach ($keys as $item) {
-                $current = $test === $section['test'] && in_array($item, $section['items']);
+                $current = $test === $section['test'] && (in_array($item, $section['items'], true) || $item === 'difficulty_rating');
                 $rules["answers.$test.$item"] = [$complete && $current ? 'required' : 'sometimes', 'integer', 'between:'.$definition['min'].','.$definition['max']];
                 if (!$current && isset($answers[$test][$item]) && (string) $answers[$test][$item] !== (string) ($saved[$test][$item] ?? '')) {
                     throw ValidationException::withMessages(['answers' => 'Only the current section can be changed.']);
@@ -194,9 +195,10 @@ class GuidanceAssessmentSessionService
         foreach ($appointment->testTypes() as $test) {
             $definition = $this->scoring->definition($test);
             $values = $answers[$test] ?? [];
-            $complete = count($values) === $definition['items'];
-            $summaries[$test] = ['completion' => $complete ? 'Completed' : 'Incomplete', 'answered_items' => count($values), 'total_items' => $definition['items']];
-            if ($complete) $summaries[$test] += $this->scoring->score($test, $values);
+            $scoredValues = array_intersect_key($values, array_flip(range(1, $definition['items'])));
+            $complete = count($scoredValues) === $definition['items'];
+            $summaries[$test] = ['completion' => $complete ? 'Completed' : 'Incomplete', 'answered_items' => count($scoredValues), 'total_items' => $definition['items']];
+            if ($complete) $summaries[$test] += $this->scoring->score($test, $scoredValues);
             else $summaries[$test]['interpretation'] = ['review' => 'Incomplete; no score calculated. Unanswered items were not treated as zero.'];
         }
         $summary = ['tests' => $summaries, 'sections' => $appointment->section_history, 'strike_count' => $appointment->strike_count,

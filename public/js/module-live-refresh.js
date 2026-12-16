@@ -6,6 +6,7 @@
     async function refresh() {
         if (busy || document.hidden || document.querySelector('.modal.show, [aria-modal="true"], .modal-backdrop')) return;
         if (region.contains(document.activeElement) && document.activeElement.matches('input, select, textarea')) return;
+        if (region.querySelector('details[data-batch] details[open]')) return;
         if (document.querySelector('input[type=file]')?.files.length) return;
         busy = true;
         try {

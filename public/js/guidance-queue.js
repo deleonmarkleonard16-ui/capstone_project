@@ -8,7 +8,7 @@
 
         async function refresh(next = url, manual = false) {
             if (document.hidden || posting || (!manual && loading)) return;
-            if (!manual && (document.querySelector('.modal.show, [aria-modal="true"], .modal-backdrop') || (results.contains(document.activeElement) && document.activeElement.matches('input, select, textarea')) || results.querySelector('input[name="ids[]"]:checked, [data-security-termination][open]'))) return;
+            if (!manual && (document.querySelector('.modal.show, [aria-modal="true"], .modal-backdrop') || (results.contains(document.activeElement) && document.activeElement.matches('input, select, textarea')) || results.querySelector('input[name="ids[]"]:checked, [data-security-termination][open], details:not([data-review])[open]'))) return;
             controller?.abort();
             controller = new AbortController();
             const current = ++generation;

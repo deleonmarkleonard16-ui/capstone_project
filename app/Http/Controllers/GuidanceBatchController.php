@@ -11,6 +11,20 @@ use Illuminate\Validation\Rule;
 
 class GuidanceBatchController extends Controller
 {
+    public function uploadRoster(Request $request, GuidanceTestBatch $batch, GuidanceBatchService $service)
+    {
+        $request->validate(['roster' => 'required|file|max:2048|mimes:csv,txt']);
+        $service->updateRoster($batch, $service->parseRoster($request->file('roster')));
+        return back()->with('success', 'Roster updated.');
+    }
+
+    public function addStudent(Request $request, GuidanceTestBatch $batch, GuidanceBatchService $service)
+    {
+        $row = $request->validate(['student_id' => 'required|string|max:100', 'first_name' => 'required|string|max:100', 'middle_name' => 'nullable|string|max:100', 'last_name' => 'required|string|max:100']);
+        if ($batch->appointments()->where('student_id_number', mb_strtoupper(trim($row['student_id'])))->exists()) throw \Illuminate\Validation\ValidationException::withMessages(['student_id' => 'Student already exists in this batch.']);
+        $service->updateRoster($batch, [$row]);
+        return back()->with('success', 'Student added to the roster.');
+    }
     public function index(Request $request)
     {
         app(\App\Services\GuidanceAssessmentSessionService::class)->expireDue();

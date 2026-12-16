@@ -47,6 +47,9 @@
             @for($item = 1; $item <= $itemCount; $item++)
                 <tr><td>{{ $item }}</td><td>{{ isset($rawAnswers[$item]) && is_scalar($rawAnswers[$item]) ? $rawAnswers[$item] : 'Unanswered' }}</td></tr>
             @endfor
+            @if(in_array($testKey, ['phq9', 'gad7'], true))
+                <tr><td>{{ $testKey === 'phq9' ? 'Question 10' : 'Addition Question' }}</td><td>{{ isset($rawAnswers['difficulty_rating']) ? \App\Services\GuidanceTestScoringService::difficultyLabel((int) $rawAnswers['difficulty_rating']) : 'Unanswered' }}</td></tr>
+            @endif
             </tbody>
         </table>
     @endforeach

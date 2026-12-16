@@ -36,6 +36,23 @@
 <details class="card p-3 mb-3" data-batch="{{ $batch->getKey() }}">
 <summary><strong>{{ $batch->batch_name }}</strong> · {{ $batch->course }} · {{ $batch->test_type }} <span class="badge text-bg-primary">Ready: {{ $batch->appointments->where('attendance_status','Ready')->count() }}/{{ $batch->appointments->count() }}</span> <span class="badge text-bg-secondary">{{ $batch->status }}</span></summary>
 <div class="d-flex flex-wrap gap-2 my-3">
+@if($archived && $batch->isArchived())
+@include('guidance.partials.archive-batch-controls')
+@endif
+@unless($archived)
+<details><summary class="btn btn-sm btn-outline-primary">Manage roster</summary>
+    <form method="post" enctype="multipart/form-data" action="{{ route(auth()->user()->role.'.guidance-batches.roster', $batch) }}" class="border rounded p-2 my-2">@csrf
+        <label>Re-upload CSV <input type="file" name="roster" accept=".csv,.txt" required></label><button class="btn btn-sm btn-primary">Update roster</button>
+    </form>
+    <form method="post" action="{{ route(auth()->user()->role.'.guidance-batches.students', $batch) }}" class="border rounded p-2 my-2">@csrf
+        <label>Student ID <input name="student_id" required maxlength="100"></label>
+        <label>First name <input name="first_name" required maxlength="100"></label>
+        <label>Middle name <input name="middle_name" maxlength="100"></label>
+        <label>Last name <input name="last_name" required maxlength="100"></label>
+        <button class="btn btn-sm btn-primary">Add student</button>
+    </form>
+</details>
+@endunless
 <a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{{ route(auth()->user()->role.'.guidance-batches.qr', $batch) }}"><i class="bi bi-qr-code me-1"></i>View / Project Batch QR</a>
 <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#batch-details-{{ $batch->getKey() }}">Review Batch Details</button>
 @if($archived && $batch->isArchived() && in_array($batch->test_type, \App\Services\GuidanceCategories::LABELS, true))
@@ -81,6 +98,7 @@
 </section>
 <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Student ID</th><th>Name</th><th>Reference</th><th>Section</th><th>Receipt / O.R. Number</th><th>Status</th><th>Actions</th></tr></thead><tbody>
 @foreach($roster as $appointment)<tr><td>{{ $appointment->student_id_number }}</td><td>{{ $appointment->applicant->full_name }}</td><td>{{ $appointment->request_code }}</td><td>{{ $appointment->origin_section ?: $batch->year_section ?: '—' }}</td><td>@if($appointment->hasReceipt())<button type="button" class="btn btn-sm btn-outline-primary" data-receipt="{{ route(auth()->user()->role.'.guidance-appointments.receipt', $appointment) }}" data-or-number="{{ $appointment->or_number }}" data-or-date=""><i class="bi bi-receipt me-1"></i>View receipt</button><div class="small mt-1">O.R. # <strong>{{ $appointment->or_number ?: 'Not provided' }}</strong></div>@else<span class="text-muted">Awaiting receipt</span>@endif</td><td>{{ $appointment->source_batch_id ? 'Makeup Exam · ' : '' }}{{ $appointment->attendance_status === 'Ready' ? 'Ready in Session' : $appointment->attendance_status }}<br>@include('guidance.security-controls')</td><td><div class="d-flex flex-wrap gap-2">
+@include('guidance.partials.edit-student')
 @unless($archived)<button class="btn btn-sm btn-outline-primary" data-guidance-review="{{ route(auth()->user()->role.'.guidance-appointments.review', $appointment) }}">Review Submission</button>@endunless
 @if($batch->status === 'In-Progress' && $appointment->batch_id === $batch->getKey() && $appointment->attendance_status === 'Ready' && $appointment->status === 'Receipt Uploaded' && !$appointment->started_at)
 <form method="post" action="{{ route(auth()->user()->role.'.guidance-batches.action', $batch) }}">@csrf<input type="hidden" name="action" value="start-student"><input type="hidden" name="appointment_id" value="{{ $appointment->getKey() }}"><button class="btn btn-sm btn-success"><i class="bi bi-play-circle me-1"></i>Start Assessment</button></form>

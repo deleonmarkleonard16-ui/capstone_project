@@ -14,6 +14,33 @@ use Illuminate\Validation\ValidationException;
 
 class GuidanceBatchService
 {
+    public function updateRoster(GuidanceTestBatch $batch, array $rows): void
+    {
+        DB::transaction(function () use ($batch, $rows) {
+            $batch = GuidanceTestBatch::whereKey($batch->getKey())->lockForUpdate()->firstOrFail();
+            $category = array_search($batch->test_type, GuidanceCategories::LABELS, true);
+            abort_unless($category !== false && !$batch->isArchived(), 409, 'The batch must be active.');
+            $existingIds = $batch->appointments()->pluck('student_id_number')->map(fn ($id) => mb_strtoupper((string) $id))->all();
+            $incomingIds = array_map(fn ($row) => mb_strtoupper(trim($row['student_id'])), $rows);
+            if (count(array_unique(array_merge($existingIds, $incomingIds))) > 500) throw ValidationException::withMessages(['roster' => 'A batch may contain at most 500 students.']);
+            foreach ($rows as $row) {
+                $studentId = mb_strtoupper(trim($row['student_id']));
+                $existing = $batch->appointments()->where('student_id_number', $studentId)->lockForUpdate()->first();
+                $names = ['first_name' => mb_strtoupper(trim($row['first_name'])), 'middle_name' => !empty($row['middle_name']) ? mb_strtoupper(trim($row['middle_name'])) : null, 'last_name' => mb_strtoupper(trim($row['last_name']))];
+                if ($existing) {
+                    $existing->applicant()->update($names);
+                    continue;
+                }
+                if (GuidanceAppointment::where('student_id_number', $studentId)->where('test_category', $category)->whereIn('status', ['Pending Payment', 'Receipt Uploaded', 'Approved', 'In-Progress'])->where('is_archived', false)->exists()) {
+                    throw ValidationException::withMessages(['roster' => $studentId.' already has an active '.$batch->test_type.' request.']);
+                }
+                $applicant = GuidanceAppointment::where('student_id_number', $studentId)->whereHas('applicant', fn ($q) => $q->where('first_name', $names['first_name'])->where('middle_name', $names['middle_name'])->where('last_name', $names['last_name']))->with('applicant')->first()?->applicant;
+                $applicant ??= Applicant::create($names + ['application_number' => 'GT-'.strtoupper(bin2hex(random_bytes(12))), 'status' => 'pending']);
+                $batch->appointments()->create(['applicant_id' => $applicant->id, 'student_id_number' => $studentId, 'origin_course' => $batch->course, 'origin_section' => $batch->year_section, 'request_code' => app(GuidanceReferenceService::class)->reserve(), 'test_category' => $category, 'test_type' => GuidanceCategories::TESTS[$category][0], 'test_types' => GuidanceCategories::TESTS[$category], 'student_status' => 'student', 'status' => 'Pending Payment', 'attendance_status' => 'Pending Scan']);
+            }
+        }, 3);
+    }
+
     public function parseRoster(UploadedFile $csv): array
     {
         $path = $csv->getRealPath();

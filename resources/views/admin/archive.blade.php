@@ -3,6 +3,8 @@
 @php
     $archiveRole = auth()->user()->role;
 @endphp
+@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+@if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
 
 {{-- ═══════════════════════════════════════════════════════════════
      ADMIN UNIFIED ARCHIVE PAGE — Matching Screenshot 3 exactly
@@ -113,6 +115,7 @@
                         <td>
                             <a class="btn btn-sm btn-outline-secondary"
                                href="{{ route($archiveRole.'.guidance-batches.index', ['archived' => 1, 'category' => array_search($batch->test_type, \App\Services\GuidanceCategories::LABELS, true), 'q' => $batch->batch_name]) }}">Open</a>
+                            @include('guidance.partials.archive-batch-controls')
                         </td>
                     </tr>
                 @endforeach
@@ -138,6 +141,7 @@
                         <td>
                             @if(in_array('career', $req->tests ?? []))
                                 @php $appointment = $req->guidanceAppointments()->first(); @endphp
+@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
                                 @if($appointment)
                                     <a class="btn btn-sm btn-outline-primary"
                                        href="{{ route($archiveRole.'.guidance-appointments.career-report', $appointment) }}">

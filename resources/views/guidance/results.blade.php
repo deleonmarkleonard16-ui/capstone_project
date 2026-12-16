@@ -279,6 +279,9 @@
                         <span><b>Student Number:</b> {{ $appointment->serviceRequest?->student_number ?: 'N/A' }}</span>
                     </div>
                     <h4 class="hard-copy-answer-title">Recorded Answer Sheet</h4>
+                    @if(in_array($testKey, ['phq9', 'gad7'], true))
+                        <p><strong>{{ $testKey === 'phq9' ? 'Question 10' : 'Addition Question' }}:</strong> {{ isset($rawAnswers['difficulty_rating']) ? \App\Services\GuidanceTestScoringService::difficultyLabel((int) $rawAnswers['difficulty_rating']) : 'Unanswered' }}</p>
+                    @endif
                     <table class="hard-copy-answer-sheet">
                         <thead><tr><th>Item</th>@foreach($definition['choices'] as $choice => $choiceLabel)<th>{{ $choice }}</th>@endforeach</tr></thead>
                         <tbody>@for($item = 1; $item <= $itemCount; $item++)<tr><td>{{ $item }}</td>@foreach($definition['choices'] as $choice => $choiceLabel)<td class="{{ isset($rawAnswers[$item]) && (string) $rawAnswers[$item] === (string) $choice ? 'selected' : '' }}">{{ isset($rawAnswers[$item]) && (string) $rawAnswers[$item] === (string) $choice ? '●' : '○' }}</td>@endforeach</tr>@endfor</tbody>

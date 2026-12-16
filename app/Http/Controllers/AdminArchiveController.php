@@ -10,6 +10,49 @@ use Illuminate\Http\Request;
 
 class AdminArchiveController extends Controller
 {
+    public function destroyRequest(ServiceRequest $serviceRequest)
+    {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($serviceRequest) {
+            $entry = ServiceRequest::whereKey($serviceRequest->getKey())->lockForUpdate()->firstOrFail();
+            abort_unless(in_array($entry->service, ['testing', 'good-moral', 'exit-form'], true)
+                && ($entry->archived_at || in_array($entry->status, ['completed', 'declined', 'cancelled', 'void'], true)), 409, 'Only archived requests can be deleted.');
+            $appointments = $entry->guidanceAppointments()->lockForUpdate()->get();
+            abort_if($appointments->contains(fn ($appointment) => ! $appointment->is_archived && $appointment->status !== 'Completed'), 409, 'This request still has active assessments.');
+            $this->deleteAppointments($appointments->modelKeys());
+            $entry->delete();
+        });
+
+        return back()->with('success', 'Archived request permanently deleted from the database.');
+    }
+
+    public function destroyBatch(GuidanceTestBatch $batch)
+    {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($batch) {
+            $batch = GuidanceTestBatch::whereKey($batch->getKey())->lockForUpdate()->firstOrFail();
+            abort_unless($batch->isArchived(), 409, 'Only archived batches can be deleted.');
+            $requests = $batch->documentRequests()->lockForUpdate()->get();
+            $appointments = \App\Models\GuidanceAppointment::where(function ($query) use ($batch, $requests) {
+                $query->where('batch_id', $batch->getKey())->orWhere('source_batch_id', $batch->getKey())
+                    ->orWhereIn('service_request_id', $requests->modelKeys());
+            })->lockForUpdate()->get();
+            abort_if($appointments->contains(fn ($appointment) => $appointment->status === 'In-Progress' || ((int) $appointment->source_batch_id === (int) $batch->getKey() && ! $appointment->is_archived && $appointment->status !== 'Completed')), 409, 'This batch still has active assessments. Archive them before deleting the batch.');
+            abort_if($requests->contains(fn ($entry) => ! $entry->archived_at && ! in_array($entry->status, ['completed', 'declined', 'cancelled', 'void'], true)), 409, 'This batch still has active requests.');
+            $this->deleteAppointments($appointments->modelKeys());
+            foreach ($requests as $entry) $entry->delete();
+            $batch->delete();
+        });
+
+        return back()->with('success', 'Archived batch and its related records permanently deleted from the database.');
+    }
+
+    private function deleteAppointments(array $ids): void
+    {
+        foreach (['guidance_test_responses', 'guidance_test_qr_codes', 'guidance_security_incidents', 'guidance_test_security_logs', 'guidance_strike_resets'] as $table) {
+            \Illuminate\Support\Facades\DB::table($table)->whereIn('guidance_appointment_id', $ids)->delete();
+        }
+        \App\Models\GuidanceAppointment::whereKey($ids)->delete();
+    }
+
     public function index(Request $request)
     {
         $request->validate([

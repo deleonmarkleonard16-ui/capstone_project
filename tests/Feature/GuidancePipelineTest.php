@@ -56,7 +56,7 @@ class GuidancePipelineTest extends TestCase
             $safeDefinition = $response->viewData('definitions')[$test];
             $this->assertArrayNotHasKey('questions', $safeDefinition);
             $this->assertSame(range($definition['min'], $definition['max']), array_values($safeDefinition['choices']));
-            $this->assertSame($definition['items'], substr_count($response->getContent(), 'class="answer-sheet-row item-card"'));
+            $this->assertSame($definition['items'] + (in_array($test, ['phq9', 'gad7'], true) ? 1 : 0), substr_count($response->getContent(), 'class="answer-sheet-row item-card"'));
         }
     }
 
@@ -82,16 +82,18 @@ class GuidancePipelineTest extends TestCase
         $this->postJson(route('guidance.start', $token))->assertOk();
         $this->postJson(route('guidance.submit', $token), ['answers' => [1 => 9]])->assertUnprocessable();
         $this->assertSame('In-Progress', $appointment->fresh()->status);
-        $this->postJson(route('guidance.submit', $token), ['answers' => $answers])->assertOk()->assertJsonPath('status', 'Completed');
+        $answers['difficulty_rating'] = 3;
+        $this->postJson(route('guidance.submit', $token), ['answers' => $answers])->assertOk()->assertJsonPath('status', 'Under review');
         $appointment->refresh();
         $this->assertFalse($appointment->qrCode->is_active);
         $this->assertSame(21, $appointment->response->score_summary['scores']['total']);
+        $this->assertSame(3, $appointment->response->answers['difficulty_rating']);
         $this->assertSame('Severe', $appointment->response->score_summary['interpretation']['severity']);
         $this->postJson(route('guidance.submit', $token), ['answers' => $answers])->assertGone();
         $this->get(route('guidance.take', $token))->assertGone();
         $this->assertDatabaseCount('guidance_test_responses', 1);
         $this->postJson(route('guidance.track'), ['request_code' => $appointment->request_code])->assertJsonPath('url', null)->assertJsonMissingPath('score_summary');
-        $this->actingAs($this->staff())->getJson(route('staff.guidance-appointments.results'))->assertOk()->assertJsonPath('0.score_summary.scores.total', 21);
+        $this->actingAs($this->staff())->get(route('staff.guidance-appointments.show-results', $appointment))->assertOk()->assertSee('Extremely difficult');
         $this->postJson(route('staff.guidance-appointments.verify', $appointment))->assertConflict();
         $this->assertFalse($appointment->fresh()->qrCode->is_active);
     }

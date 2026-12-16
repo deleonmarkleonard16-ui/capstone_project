@@ -155,6 +155,20 @@ body { user-select:none; -webkit-user-select:none; }
                             @endphp
                             <x-answer-sheet-item :item="$item" :name="$inputName" :choices="range($def['min'], $def['max'])" :selected="$currentVal" :id-prefix="'item-'.$test" :card-id="'card-'.$test.'-'.$item" />
                         @endforeach
+                        @if(in_array($test, ['phq9', 'gad7'], true))
+                            @php
+                                $difficultyName = $isSingle ? 'answers[difficulty_rating]' : "answers[{$test}][difficulty_rating]";
+                                $difficultyValue = old($isSingle ? 'answers.difficulty_rating' : "answers.$test.difficulty_rating", $sessionState['answers'][$test]['difficulty_rating'] ?? $sessionState['answers']['difficulty_rating'] ?? null);
+                            @endphp
+                            <div class="answer-sheet-row item-card" data-item="difficulty_rating">
+                                <span class="answer-sheet-item">{{ $test === 'phq9' ? 'Question 10' : 'Addition Question' }}</span>
+                                <div class="answer-sheet-options" role="radiogroup" aria-label="Difficulty rating">
+                                    @foreach(\App\Services\GuidanceTestScoringService::DIFFICULTY_CHOICES as $value => $label)
+                                        <label class="answer-sheet-choice"><input type="radio" name="{{ $difficultyName }}" value="{{ $value }}" @checked($difficultyValue !== null && (string) $difficultyValue === (string) $value) required> <span>{{ $label }}</span></label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">

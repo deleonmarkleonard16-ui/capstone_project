@@ -12,6 +12,7 @@ use App\Services\GuidanceBatchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -94,6 +95,35 @@ class GuidanceBatchTest extends TestCase
         $this->getJson(route('guidance.batch.state', $batch->batch_token))->assertOk()->assertJsonPath('url', route('guidance.take', $appointments[0]->qrCode->token));
         $this->postJson(route('staff.guidance-appointments.verify', $appointments[0]))->assertConflict();
         $this->postJson($url, ['action' => 'archive'])->assertConflict();
+    }
+
+    public function test_answer_sheet_polling_is_read_only_and_student_save_advances_with_batch_lock_path(): void
+    {
+        Storage::fake('local');
+        $batch = $this->batch();
+        $appointment = $batch->appointments()->firstOrFail();
+        app(GuidanceBatchService::class)->receipt($batch, $appointment->getKey(), $this->receipt(), 'OR-001');
+        app(GuidanceBatchService::class)->start($batch, $this->staff()->id);
+        $token = $appointment->fresh('qrCode')->qrCode->token;
+        $this->postJson(route('guidance.start', $token))->assertOk();
+
+        $queries = [];
+        DB::listen(function ($query) use (&$queries): void { $queries[] = strtolower($query->sql); });
+        $this->getJson(route('guidance.state', $token))->assertOk()->assertJsonPath('section_index', 0);
+        $this->assertFalse(collect($queries)->contains(fn ($sql) => str_contains($sql, 'guidance_test_batches')),
+            'Answer-sheet state polling must not query or lock the shared batch row.');
+
+        $answers = ['dass21' => array_fill(1, 21, 2)];
+        $this->postJson(route('guidance.progress', $token), ['answers' => $answers, 'section_index' => 0])->assertOk();
+        $this->postJson(route('guidance.submit', $token), ['answers' => $answers, 'section_index' => 0])
+            ->assertOk()->assertJsonPath('section_index', 1);
+        $this->assertSame('In-Progress', $batch->fresh()->status);
+        $this->assertSame(1, $appointment->fresh()->section_index);
+
+        app(GuidanceBatchService::class)->endBatch($batch);
+        $this->assertSame('Under review', $batch->fresh()->status);
+        $this->assertSame('Under review', $appointment->fresh()->status);
+        $this->assertSame($answers['dass21'], $appointment->fresh()->response->answers['dass21']);
     }
 
     public function test_started_batch_student_can_reverify_only_for_their_running_assessment(): void

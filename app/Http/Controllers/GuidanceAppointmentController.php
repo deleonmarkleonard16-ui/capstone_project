@@ -106,7 +106,9 @@ class GuidanceAppointmentController extends Controller
     public function state(Request $request, string $token, \App\Services\GuidanceAssessmentSessionService $sessions)
     {
         abort_unless($request->session()->get('guidance_started.'.hash('sha256', $token)), 403);
-        return response()->json($sessions->mutate($this->activeQr($token)->appointment, fn ($locked) => $sessions->state($locked)));
+        // Polling only reads the current pass. Do not take write locks for a
+        // request that runs repeatedly while the student is answering.
+        return response()->json($sessions->state($this->activeQr($token)->appointment));
     }
 
     public function submit(Request $request, string $token, \App\Services\GuidanceAssessmentSessionService $sessions)

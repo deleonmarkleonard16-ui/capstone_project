@@ -42,7 +42,7 @@ class GuidanceSecurityController extends Controller
         abort_unless(!empty($data['token']) && $request->session()->get('guidance_started.'.hash('sha256', $data['token'])), 403, 'Start this assessment in this browser first.');
 
         $qr = GuidanceTestQrCode::where('token', $data['token'])->firstOrFail();
-        $state = $sessions->mutate($qr->appointment, function ($appointment) use ($data, $sessions) {
+        $state = $sessions->mutateStudent($qr->appointment, function ($appointment) use ($data, $sessions) {
             abort_unless($appointment->status === 'In-Progress', 409, 'This assessment has not started.');
             $existing = $appointment->securityIncidents()->where('event_id', $data['event_id'])->first();
             if (!$existing) {

@@ -12,7 +12,7 @@ class GuidanceAssessmentSessionService
 {
     public function __construct(private GuidanceTestScoringService $scoring) {}
 
-    // All mutations lock parent -> appointment -> QR, including receipt verification.
+    // General mutations use exclusive parent -> appointment -> QR locks.
     public function mutate(GuidanceAppointment $appointment, callable $callback): array
     {
         return DB::transaction(function () use ($appointment, $callback) {
@@ -21,6 +21,30 @@ class GuidanceAssessmentSessionService
             $locked = GuidanceAppointment::whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
             $qr = $locked->qrCode()->lockForUpdate()->firstOrFail();
             abort_unless($qr->is_active && in_array($locked->status, ['Approved', 'In-Progress']), 410, 'This pass is no longer active.');
+            return $callback($locked);
+        }, 3);
+    }
+
+    /**
+     * Student-driven writes share the batch lock so a batch-wide action can
+     * still stop new writes, while students in the same batch can save in
+     * parallel. Each write remains exclusive to that student's appointment
+     * and QR. Keep the lock order aligned with batch actions: batch -> request
+     * -> appointment -> QR.
+     */
+    public function mutateStudent(GuidanceAppointment $appointment, callable $callback): array
+    {
+        return DB::transaction(function () use ($appointment, $callback) {
+            if ($appointment->batch_id) {
+                $batch = \App\Models\GuidanceTestBatch::whereKey($appointment->batch_id)->sharedLock()->firstOrFail();
+                abort_unless($batch->status === 'In-Progress', 410, 'This assessment batch is no longer active.');
+            }
+            if ($appointment->service_request_id) ServiceRequest::whereKey($appointment->service_request_id)->lockForUpdate()->firstOrFail();
+
+            $locked = GuidanceAppointment::whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
+            $qr = $locked->qrCode()->lockForUpdate()->firstOrFail();
+            abort_unless($qr->is_active && in_array($locked->status, ['Approved', 'In-Progress'], true), 410, 'This pass is no longer active.');
+
             return $callback($locked);
         }, 3);
     }
@@ -127,7 +151,7 @@ class GuidanceAssessmentSessionService
 
     public function start(GuidanceAppointment $appointment): array
     {
-        return $this->mutate($appointment, function ($locked) {
+        return $this->mutateStudent($appointment, function ($locked) {
             foreach ($locked->testTypes() as $test) $this->scoring->definition($test);
             if (!$locked->started_at) {
                 $started = now();
@@ -139,7 +163,7 @@ class GuidanceAssessmentSessionService
 
     public function save(GuidanceAppointment $appointment, array $answers, bool $submit = false, ?int $sectionIndex = null): array
     {
-        return $this->mutate($appointment, function ($locked) use ($answers, $submit, $sectionIndex) {
+        return $this->mutateStudent($appointment, function ($locked) use ($answers, $submit, $sectionIndex) {
             abort_unless($locked->started_at && $locked->status === 'In-Progress', 403, 'Start this assessment first.');
             abort_if($sectionIndex !== null && $sectionIndex !== $locked->section_index, 409, 'This section has already advanced. Refresh the assessment.');
             $normalized = $this->validateAnswers($locked, $answers, $submit);

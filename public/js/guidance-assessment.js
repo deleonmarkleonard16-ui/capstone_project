@@ -199,7 +199,7 @@
         if (!sessionReady || finished || submitting || document.hidden) return;
         save();
         enqueue(() => finished ? null : request(form.dataset.state)).catch(error => notify(error.message));
-    }, 3000);
+    }, 5000);
     const pendingStrikes = [];
     const storageKey = form.dataset.token ? 'guidance-strikes:' + form.dataset.token : null;
     const incidentTimes = new Map();

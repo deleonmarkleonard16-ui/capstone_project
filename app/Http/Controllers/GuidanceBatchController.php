@@ -29,13 +29,24 @@ class GuidanceBatchController extends Controller
     {
         app(\App\Services\GuidanceAssessmentSessionService::class)->expireDue();
         $archived = $request->boolean('archived');
+        $appointmentColumns = [
+            'guidance_appointment_id', 'applicant_id', 'batch_id', 'source_batch_id',
+            'student_id_number', 'request_code', 'origin_section', 'payment_slip_path',
+            'or_number', 'attendance_status', 'status', 'strike_count', 'terminated_at',
+            'termination_reason', 'started_at', 'test_type', 'test_types', 'test_category',
+            'reviewed_by', 'reviewed_at', 'remarks', 'recommendations', 'administered_by',
+        ];
+        $loadBatchAppointments = static fn ($appointments) => $appointments
+            ->select($appointmentColumns)
+            ->selectRaw('CASE WHEN receipt_data IS NULL THEN NULL ELSE 1 END AS receipt_data')
+            ->with([
+                'applicant',
+                'response:guidance_test_response_id,guidance_appointment_id',
+                'securityIncidents',
+            ]);
         $query = GuidanceTestBatch::with([
-            'appointments.applicant',
-            'appointments.response:guidance_test_response_id,guidance_appointment_id',
-            'appointments.securityIncidents',
-            'makeupAppointments.applicant',
-            'makeupAppointments.securityIncidents',
-            'makeupAppointments.response:guidance_test_response_id,guidance_appointment_id',
+            'appointments' => $loadBatchAppointments,
+            'makeupAppointments' => $loadBatchAppointments,
         ])->where('status', $archived ? '=' : '!=', 'Completed');
         $category = $request->route('module') ?? $request->query('category');
         $filters = \App\Support\TableFilters::validate($request, array_keys(\App\Models\ServiceRequest::TESTING_QUEUE_STATUSES));

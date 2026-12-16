@@ -7,11 +7,11 @@
     const start = document.getElementById('start-assessment');
     const message = document.getElementById('submission-message');
     const steps = [...form.querySelectorAll('.assessment-step')];
-    // iPhone browsers may lack fullscreen for ordinary page elements. Keep
-    // the existing fullscreen gate for all other browsers and for iPhones
-    // where the API is available; a denied request must never bypass it.
+    // iPhone browsers do not reliably support fullscreen for ordinary page
+    // elements. Do not block the answer sheet on a fullscreen request there;
+    // focus and page-visibility monitoring remain active below.
     const iphoneBrowser = /iPhone|iPod/i.test(navigator.userAgent);
-    const fullscreenRequired = !(iphoneBrowser && (typeof document.documentElement.requestFullscreen !== 'function' || document.fullscreenEnabled === false));
+    const fullscreenRequired = !iphoneBrowser;
     const startLabel = () => started ? (fullscreenRequired ? 'Resume Assessment in Fullscreen Mode' : 'Resume Assessment') : (fullscreenRequired ? 'Start Assessment in Fullscreen Mode' : 'Start Assessment');
     const headers = { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value };
     const securityListeners = new AbortController();

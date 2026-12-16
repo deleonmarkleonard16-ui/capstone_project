@@ -14,6 +14,27 @@ use Illuminate\Validation\ValidationException;
 
 class GuidanceBatchService
 {
+    private function ensureNoActiveRequest(string $studentId, string $category, string $testLabel): void
+    {
+        $existing = GuidanceAppointment::with(['batch', 'sourceBatch'])
+            ->where('student_id_number', $studentId)
+            ->where('test_category', $category)
+            ->whereIn('status', ['Pending Payment', 'Receipt Uploaded', 'Approved', 'In-Progress'])
+            ->where('is_archived', false)
+            ->where(function ($query) {
+                $query->where(function ($individual) {
+                    $individual->whereNull('batch_id')->whereNull('source_batch_id');
+                })->orWhereHas('batch', fn ($batch) => $batch->whereNull('archived_at')->where('status', '!=', 'Completed'))
+                    ->orWhereHas('sourceBatch', fn ($batch) => $batch->whereNull('archived_at')->where('status', '!=', 'Completed'));
+            })
+            ->first();
+        if (! $existing) return;
+
+        $batch = $existing->batch ?? $existing->sourceBatch;
+        $location = $batch ? 'batch "'.$batch->batch_name.'"' : 'the individual testing queue';
+        throw ValidationException::withMessages(['roster' => $studentId.' already has an active '.$testLabel.' request in '.$location.' (reference '.$existing->request_code.', status '.$existing->status.'). Review that request before importing this student.']);
+    }
+
     public function updateRoster(GuidanceTestBatch $batch, array $rows): void
     {
         DB::transaction(function () use ($batch, $rows) {
@@ -31,9 +52,7 @@ class GuidanceBatchService
                     $existing->applicant()->update($names);
                     continue;
                 }
-                if (GuidanceAppointment::where('student_id_number', $studentId)->where('test_category', $category)->whereIn('status', ['Pending Payment', 'Receipt Uploaded', 'Approved', 'In-Progress'])->where('is_archived', false)->exists()) {
-                    throw ValidationException::withMessages(['roster' => $studentId.' already has an active '.$batch->test_type.' request.']);
-                }
+                $this->ensureNoActiveRequest($studentId, $category, $batch->test_type);
                 $applicant = GuidanceAppointment::where('student_id_number', $studentId)->whereHas('applicant', fn ($q) => $q->where('first_name', $names['first_name'])->where('middle_name', $names['middle_name'])->where('last_name', $names['last_name']))->with('applicant')->first()?->applicant;
                 $applicant ??= Applicant::create($names + ['application_number' => 'GT-'.strtoupper(bin2hex(random_bytes(12))), 'status' => 'pending']);
                 $batch->appointments()->create(['applicant_id' => $applicant->id, 'student_id_number' => $studentId, 'origin_course' => $batch->course, 'origin_section' => $batch->year_section, 'request_code' => app(GuidanceReferenceService::class)->reserve(), 'test_category' => $category, 'test_type' => GuidanceCategories::TESTS[$category][0], 'test_types' => GuidanceCategories::TESTS[$category], 'student_status' => 'student', 'status' => 'Pending Payment', 'attendance_status' => 'Pending Scan']);
@@ -132,12 +151,7 @@ class GuidanceBatchService
             return DB::transaction(function () use ($metadata, $rows) {
                 $category = array_search($metadata['test_type'], GuidanceCategories::LABELS, true);
                 foreach ($rows as $row) {
-                    if (GuidanceAppointment::where('student_id_number', $row['student_id'])
-                        ->where('test_category', $category)
-                        ->whereIn('status', ['Pending Payment', 'Receipt Uploaded', 'Approved', 'In-Progress'])
-                        ->where('is_archived', false)->exists()) {
-                        throw ValidationException::withMessages(['roster' => $row['student_id'].' already has an active '.$metadata['test_type'].' request.']);
-                    }
+                    $this->ensureNoActiveRequest($row['student_id'], $category, $metadata['test_type']);
                 }
                 $batch = GuidanceTestBatch::create($metadata + ['module_type' => $metadata['test_type'], 'batch_token' => bin2hex(random_bytes(32))]);
                 foreach ($rows as $row) {

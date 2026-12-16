@@ -7,6 +7,12 @@
     const start = document.getElementById('start-assessment');
     const message = document.getElementById('submission-message');
     const steps = [...form.querySelectorAll('.assessment-step')];
+    // iPhone browsers may lack fullscreen for ordinary page elements. Keep
+    // the existing fullscreen gate for all other browsers and for iPhones
+    // where the API is available; a denied request must never bypass it.
+    const iphoneBrowser = /iPhone|iPod/i.test(navigator.userAgent);
+    const fullscreenRequired = !(iphoneBrowser && (typeof document.documentElement.requestFullscreen !== 'function' || document.fullscreenEnabled === false));
+    const startLabel = () => started ? (fullscreenRequired ? 'Resume Assessment in Fullscreen Mode' : 'Resume Assessment') : (fullscreenRequired ? 'Start Assessment in Fullscreen Mode' : 'Start Assessment');
     const headers = { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value };
     const securityListeners = new AbortController();
     const securitySignal = securityListeners.signal;
@@ -24,7 +30,7 @@
         content.inert = true;
         lock.hidden = false;
         document.getElementById('lock-title').textContent = started ? 'Assessment Paused' : 'Ready to start?';
-        start.textContent = started ? 'Resume Assessment in Fullscreen Mode' : 'Start Assessment in Fullscreen Mode';
+        start.textContent = startLabel();
         notify(reason);
         start.focus();
     }
@@ -139,14 +145,14 @@
         entering = true;
         start.disabled = true;
         try {
-            if (!document.fullscreenElement) {
+            if (fullscreenRequired && !document.fullscreenElement) {
                 if (!document.documentElement.requestFullscreen) throw new Error('Fullscreen is required. Use a browser that supports fullscreen.');
                 await document.documentElement.requestFullscreen();
             }
             await enqueue(() => request(form.dataset.start, 'POST'));
             if (finished) return;
             started = sessionReady = true;
-            if (!document.fullscreenElement || document.hidden || !document.hasFocus()) throw new Error('Return to this window and resume fullscreen.');
+            if ((fullscreenRequired && !document.fullscreenElement) || document.hidden || !document.hasFocus()) throw new Error(fullscreenRequired ? 'Return to this window and resume fullscreen.' : 'Return to this page and resume the assessment.');
             document.documentElement.classList.remove('assessment-security-lock');
             document.getElementById('security-blackout')?.setAttribute('hidden', '');
             lock.hidden = true;
@@ -176,7 +182,7 @@
 
     async function submit() {
         if (!sessionReady || submitting || finished) return;
-        if (!lock.hidden || !document.fullscreenElement || document.hidden) return pause('Resume fullscreen before submitting.');
+        if (!lock.hidden || (fullscreenRequired && !document.fullscreenElement) || document.hidden) return pause(fullscreenRequired ? 'Resume fullscreen before submitting.' : 'Return to this page before submitting.');
         if (!validateStep(currentStep)) return;
         const snapshot = answers();
         submitting = true;
@@ -289,7 +295,7 @@
                 modalEl.classList.remove('show');
                 modalEl.style.display = 'none';
             }
-            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            if (fullscreenRequired && !document.fullscreenElement && document.documentElement.requestFullscreen) {
                 document.documentElement.requestFullscreen().catch(() => {});
             }
         });
@@ -349,7 +355,7 @@
     }
 
     document.addEventListener('fullscreenchange', () => {
-        if (!document.fullscreenElement && !entering) breach('fullscreen_exit', 'Fullscreen was exited. Resume fullscreen to continue.');
+        if (fullscreenRequired && !document.fullscreenElement && !entering) breach('fullscreen_exit', 'Fullscreen was exited. Resume fullscreen to continue.');
     }, {signal:securitySignal});
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
@@ -364,7 +370,7 @@
     window.addEventListener('blur', () => {
         if (!entering) {
             triggerBlackout(1500);
-            breach(document.hidden ? 'app_switch' : 'focus_loss', 'The assessment lost focus. Resume fullscreen to continue.');
+            breach(document.hidden ? 'app_switch' : 'focus_loss', fullscreenRequired ? 'The assessment lost focus. Resume fullscreen to continue.' : 'The assessment lost focus. Return to this page to continue.');
         }
     }, {signal:securitySignal});
     window.addEventListener('focus', () => { document.getElementById('security-blackout')?.setAttribute('hidden', ''); flushStrikes(); }, {signal:securitySignal});
@@ -414,5 +420,12 @@
     }, {capture:true, signal:securitySignal});
     document.addEventListener('keyup', event => { if (event.key.toLowerCase() === 'printscreen') shortcut(event); }, {capture:true, signal:securitySignal});
     strikeInterval = setInterval(flushStrikes, 3000);
+    if (!fullscreenRequired) {
+        start.textContent = startLabel();
+        const fullscreenRule = document.getElementById('fullscreen-rule');
+        const securityRule = document.getElementById('fullscreen-security-rule');
+        if (fullscreenRule) fullscreenRule.textContent = 'Fullscreen is unavailable on this iPhone. Keep this assessment page open and in focus.';
+        if (securityRule) securityRule.textContent = 'Switching apps or other detected violations can trigger security strikes.';
+    }
     start.focus();
 })();

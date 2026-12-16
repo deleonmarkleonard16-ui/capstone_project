@@ -53,9 +53,9 @@ body { user-select:none; -webkit-user-select:none; }
         <div class="alert alert-warning text-start small">
             <strong>Lockdown Rules:</strong>
             <ul class="mb-0 ps-3 mt-1">
-                <li>You must remain in <strong>Fullscreen Mode</strong> until final submission.</li>
+                <li id="fullscreen-rule">You must remain in <strong>Fullscreen Mode</strong> until final submission.</li>
                 <li>Security incidents are recorded and reported to the proctor.</li>
-                <li>Leaving fullscreen, switching apps, or capturing screenshots will trigger security strikes.</li>
+                <li id="fullscreen-security-rule">Leaving fullscreen, switching apps, or capturing screenshots will trigger security strikes.</li>
             </ul>
         </div>
         <p id="lock-message" class="text-danger fw-semibold" role="alert"></p>
@@ -200,5 +200,5 @@ body { user-select:none; -webkit-user-select:none; }
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/guidance-assessment.js') }}" defer></script>
+<script src="{{ asset('js/guidance-assessment.js') }}?v=20261216-iphone" defer></script>
 @endpush

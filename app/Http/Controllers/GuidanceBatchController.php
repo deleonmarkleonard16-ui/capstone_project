@@ -29,7 +29,14 @@ class GuidanceBatchController extends Controller
     {
         app(\App\Services\GuidanceAssessmentSessionService::class)->expireDue();
         $archived = $request->boolean('archived');
-        $query = GuidanceTestBatch::with(['appointments.applicant', 'appointments.response', 'appointments.securityIncidents', 'makeupAppointments.applicant', 'makeupAppointments.securityIncidents', 'makeupAppointments.response'])->where('status', $archived ? '=' : '!=', 'Completed');
+        $query = GuidanceTestBatch::with([
+            'appointments.applicant',
+            'appointments.response:guidance_test_response_id,guidance_appointment_id',
+            'appointments.securityIncidents',
+            'makeupAppointments.applicant',
+            'makeupAppointments.securityIncidents',
+            'makeupAppointments.response:guidance_test_response_id,guidance_appointment_id',
+        ])->where('status', $archived ? '=' : '!=', 'Completed');
         $category = $request->route('module') ?? $request->query('category');
         $filters = \App\Support\TableFilters::validate($request, array_keys(\App\Models\ServiceRequest::TESTING_QUEUE_STATUSES));
         if ($filters['course'] ?? null) $query->where('course', $filters['course']);

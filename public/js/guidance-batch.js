@@ -12,7 +12,7 @@
                     : state.attendance;
                 if (state.status === 'Completed' || state.attendance === 'Absent') return;
             } catch (error) { waiting.textContent = error.message; }
-            setTimeout(checkState, 2000);
+            setTimeout(checkState, 5000);
         };
         checkState();
 
